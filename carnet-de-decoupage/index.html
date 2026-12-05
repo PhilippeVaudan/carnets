@@ -24,14 +24,13 @@ p{margin:0;color:#999;font-size:14px;max-width:320px;line-height:1.5}
 <script>
 (function(){
   var url="https://claude.ai/artifact/EhQwMMmPtFYHpwErsyRxs6";
-  var k='carnet-vu-'+location.pathname, vu=null;
-  try{vu=localStorage.getItem(k);localStorage.setItem(k,'1');}catch(e){}
   var m=document.getElementById('msg');
-  if(!vu||location.search.indexOf('installer')>-1){
-    m.innerHTML='Première visite&nbsp;: pour avoir l’icône, touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>. Les fois suivantes, le carnet s’ouvrira tout seul.';
+  if(location.search.indexOf('installer')>-1){
+    try{history.replaceState(null,'',location.pathname);}catch(e){}
+    m.innerHTML='Pour avoir l’icône&nbsp;: touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>. L’icône ouvrira ensuite directement le carnet.';
     return;
   }
-  setTimeout(function(){location.replace(url);},250);
+  location.replace(url);
   setTimeout(function(){m.textContent='Si rien ne se passe, touche « Ouvrir le carnet ».';},2500);
 })();
 </script>
