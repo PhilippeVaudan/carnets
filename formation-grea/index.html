@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formation GREA</title>
+<meta name="apple-mobile-web-app-title" content="Formation GREA">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#111111">
+<style>
+html,body{margin:0;height:100%;background:#111;color:#eee;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
+img{width:120px;height:120px;border-radius:27px}
+h1{font-size:22px;font-weight:600;margin:0}
+a.btn{display:inline-block;background:#fff;color:#111;text-decoration:none;font-weight:600;padding:12px 26px;border-radius:12px;font-size:17px}
+p{margin:0;color:#999;font-size:14px;max-width:320px;line-height:1.5}
+</style></head>
+<body><main>
+<img src="icon-512.png" alt="">
+<h1>Formation GREA</h1>
+<a class="btn" id="go" href="https://claude.ai/artifact/1TNNNhSBF5bHsxTeYcHEaa">Ouvrir le carnet</a>
+<p id="msg">Ouverture…</p>
+</main>
+<script>
+(function(){
+  var url="https://claude.ai/artifact/1TNNNhSBF5bHsxTeYcHEaa";
+  var k='carnet-vu-'+location.pathname, vu=null;
+  try{vu=localStorage.getItem(k);localStorage.setItem(k,'1');}catch(e){}
+  var m=document.getElementById('msg');
+  if(!vu||location.search.indexOf('installer')>-1){
+    m.innerHTML='Première visite&nbsp;: pour avoir l’icône, touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>. Les fois suivantes, le carnet s’ouvrira tout seul.';
+    return;
+  }
+  setTimeout(function(){location.replace(url);},250);
+  setTimeout(function(){m.textContent='Si rien ne se passe, touche « Ouvrir le carnet ».';},2500);
+})();
+</script>
+</body></html>
