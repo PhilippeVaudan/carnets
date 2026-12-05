@@ -27,7 +27,9 @@ p{margin:0;color:#999;font-size:14px;max-width:320px;line-height:1.5}
   var m=document.getElementById('msg');
   if(location.search.indexOf('installer')>-1){
     try{history.replaceState(null,'',location.pathname);}catch(e){}
-    m.innerHTML='Pour avoir l’icône&nbsp;: touche <b>Partager</b> puis <b>Sur l’écran d’accueil</b>. L’icône ouvrira ensuite directement le carnet.';
+    document.getElementById('go').style.display='none';
+    m.style.cssText='color:#fff;font-size:20px;line-height:1.5;max-width:340px';
+    m.innerHTML='Reste sur cette page.<br>Touche le bouton <b>Partager</b> (carré avec une flèche),<br>puis <b>Sur l’écran d’accueil</b>.';
     return;
   }
   location.replace(url);
