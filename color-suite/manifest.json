@@ -3,9 +3,9 @@
   "short_name": "Color Suite",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#0B0B0B",
-  "theme_color": "#111111",
+  "theme_color": "#0B0B0B",
   "icons": [
     {
       "src": "icon-192.png",
@@ -15,7 +15,8 @@
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

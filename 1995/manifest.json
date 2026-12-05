@@ -3,9 +3,9 @@
   "short_name": "1995",
   "start_url": "./",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#E8E1D3",
-  "theme_color": "#111111",
+  "theme_color": "#E8E1D3",
   "icons": [
     {
       "src": "icon-192.png",
@@ -15,7 +15,8 @@
     {
       "src": "icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

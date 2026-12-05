@@ -1,39 +1,1149 @@
-<!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Formation DaVinci Resolve</title>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Formation DVR">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#111111">
-<style>
-html,body{margin:0;height:100%;background:#111;color:#eee;font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
-main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;box-sizing:border-box;text-align:center}
-img{width:120px;height:120px;border-radius:27px}
-h1{font-size:22px;font-weight:600;margin:0}
-a.btn{display:inline-block;background:#fff;color:#111;text-decoration:none;font-weight:600;padding:12px 26px;border-radius:12px;font-size:17px}
-p{margin:0;color:#999;font-size:14px;max-width:320px;line-height:1.5}
-</style></head>
-<body><main>
-<img src="icon-512.png" alt="">
-<h1>Formation DaVinci Resolve</h1>
-<a class="btn" id="go" href="https://claude.ai/artifact/9TpprD5PkdmzPUiZsMQA4B">Ouvrir le carnet</a>
-<p id="msg">Ouverture…</p>
-</main>
-<script>
+<script>window.__CARNET__={};
 (function(){
-  var url="https://claude.ai/artifact/9TpprD5PkdmzPUiZsMQA4B";
-  var m=document.getElementById('msg');
-  if(location.search.indexOf('installer')>-1){
-    try{history.replaceState(null,'',location.pathname);}catch(e){}
-    document.getElementById('go').style.display='none';
-    m.style.cssText='color:#fff;font-size:20px;line-height:1.5;max-width:340px';
-    m.innerHTML='Reste sur cette page.<br>Touche le bouton <b>Partager</b> (carré avec une flèche),<br>puis <b>Sur l’écran d’accueil</b>.';
-    return;
+if(window.claude&&window.claude.use)return;
+var CFG=window.__CARNET__||{};
+function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(e){return null;}}
+if(CFG.lsSeed){for(var k in CFG.lsSeed){if(ls(k)==null)ls(k,CFG.lsSeed[k]);}}
+var touch=/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Macintosh/.test(navigator.userAgent));
+function anchor(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},120000);}
+var downloads={save:function(o){
+  var blob=o.data instanceof Blob?o.data:new Blob([o.data],{type:o.type||'application/octet-stream'});
+  var name=o.filename||'document.pdf';
+  if(touch&&navigator.share&&window.File){
+    try{var f=new File([blob],name,{type:blob.type||'application/pdf'});
+      if(!navigator.canShare||navigator.canShare({files:[f]}))
+        return navigator.share({files:[f],title:name}).then(function(){return {ok:true}},function(e){
+          if(e&&e.name==='AbortError'){var er=new Error('declined');er.code='declined';throw er;}
+          anchor(blob,name);return {ok:true};});
+    }catch(e){}
   }
-  location.replace(url);
-  setTimeout(function(){m.textContent='Si rien ne se passe, touche « Ouvrir le carnet ».';},2500);
+  anchor(blob,name);return Promise.resolve({ok:true});
+}};
+/* petite base locale (sur l'appareil) imitant le stockage Claude */
+function makeDb(ns,seed){
+  var KEY='carnet-db:'+ns, data=null, subs=[];
+  function load(){if(data)return data;var s=ls(KEY);try{data=s?JSON.parse(s):null}catch(e){data=null}
+    if(!data){data=seed?JSON.parse(JSON.stringify(seed)):{};persist()}return data;}
+  function persist(){ls(KEY,JSON.stringify(data||{}))}
+  function col(c){var d=load();if(!d[c])d[c]={};return d[c];}
+  function snapDoc(c,id){var v=col(c)[id];return {id:id,exists:v!==undefined,data:function(){return v===undefined?undefined:JSON.parse(JSON.stringify(v))}};}
+  function notify(){subs.forEach(function(s){try{s()}catch(e){}})}
+  function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+  function docRef(c,id){return {id:id,
+    get:function(){return Promise.resolve(snapDoc(c,id))},
+    set:function(v,opt){var m=col(c);m[id]=(opt&&opt.merge&&m[id])?Object.assign({},m[id],v):JSON.parse(JSON.stringify(v));persist();setTimeout(notify,0);return Promise.resolve()},
+    update:function(v){var m=col(c);m[id]=Object.assign({},m[id]||{},v);persist();setTimeout(notify,0);return Promise.resolve()},
+    delete:function(){delete col(c)[id];persist();setTimeout(notify,0);return Promise.resolve()},
+    onSnapshot:function(cb){var f=function(){cb(snapDoc(c,id))};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f})}}};}
+  function query(c,field,dir){
+    function docs(){var m=col(c);var a=Object.keys(m).map(function(id){return snapDoc(c,id)});
+      if(field)a.sort(function(x,y){var p=x.data()[field],q=y.data()[field];return (p>q?1:p<q?-1:0)*(dir==='desc'?-1:1)});return a;}
+    function snap(){var a=docs();return {docs:a,size:a.length,empty:!a.length,forEach:function(f){a.forEach(f)}}}
+    return {orderBy:function(f,d){return query(c,f,d)},limit:function(){return this},
+      get:function(){return Promise.resolve(snap())},
+      onSnapshot:function(cb){var f=function(){cb(snap())};subs.push(f);setTimeout(f,0);return function(){subs=subs.filter(function(x){return x!==f})}}};}
+  return {
+    collection:function(c){var q=query(c);q.doc=function(id){return docRef(c,id||uid())};
+      return q;},
+    doc:function(path){var p=path.split('/');return docRef(p[0],p[1])}
+  };
+}
+var DB=null;
+window.claude={use:function(name){
+  if(name==='downloads')return Promise.resolve(downloads);
+  if(name==='db'&&CFG.db){if(!DB)DB=makeDbFixed(CFG.db.ns,CFG.db.seed);return Promise.resolve(DB);}
+  return Promise.resolve(null);
+}};
+function makeDbFixed(ns,seed){var d=makeDb(ns,seed);var oc=d.collection;d.collection=function(c){var q=oc(c);q.add=function(v){var r=q.doc();return r.set(v).then(function(){return r})};return q};return d;}
 })();
 </script>
-</body></html>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formation DaVinci Resolve</title>
+<!-- v3 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root{
+  --paper:#EEF0F2; --sheet:#FFFFFF; --ink:#1A1E26; --muted:#5B6270; --line:#D3D7DE; --soft:#E3E6EB;
+  --accent:#D3302A; --accent-bg:#FBE7E5; --go:#2C7A4B; --me:#B97C06; --me-bg:#FBF1D9;
+  --font-display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --font-body:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#14161A; --sheet:#1D2026; --ink:#E7E9EE; --muted:#9BA2AE; --line:#30343C; --soft:#272B32;
+  --accent:#FF5A50; --accent-bg:#3A1D1B; --go:#58BE84; --me:#E3AE3C; --me-bg:#33280F; color-scheme:dark}}
+*{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.55;
+  padding:calc(12px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(56px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1,h2,h3{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,8vw,52px);font-weight:700}
+h2{font-size:clamp(28px,5.5vw,36px);font-weight:700}
+h3{font-size:22px;font-weight:600}
+p{margin:0;max-width:68ch}
+.eyebrow{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.head{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:16px 18px;display:flex;gap:14px;align-items:center}
+.head svg{flex:none;width:56px;height:56px}
+.head .t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lead{color:var(--muted);font-size:16px}
+
+/* Sommaire en liste */
+.som{display:flex;flex-direction:column;background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:4px 0}
+.rub{display:grid;grid-template-columns:2.2em 1fr auto;align-items:center;gap:2px 10px;padding:11px 14px;border-top:1px solid var(--soft);border-left:3px solid transparent;text-decoration:none;color:var(--ink)}
+.rub:first-child{border-top:0}
+.rub:hover{border-left-color:var(--accent)}
+.rub .n{font-family:var(--font-mono);font-size:13px;color:var(--muted);grid-row:1/span 2}
+.rub b{font-family:var(--font-display);font-size:21px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;line-height:1.1}
+.rub span.d{grid-column:2;color:var(--muted);font-size:14px;line-height:1.35}
+.rub::after{content:"›";grid-column:3;grid-row:1/span 2;font-size:26px;line-height:1;color:var(--accent)}
+.rub.perso .n{color:var(--me)}
+.pill{display:inline-block;font-family:var(--font-mono);font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:3px;background:var(--me-bg);color:var(--me);border:1px solid var(--me)}
+.count{font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-left:6px;vertical-align:3px}
+
+/* Panneaux */
+.panel{display:flex;flex-direction:column;gap:14px}
+.back{align-self:flex-start;font-family:var(--font-mono);font-size:13px;color:var(--muted);text-decoration:none;border:1px solid var(--line);background:var(--sheet);border-radius:999px;padding:6px 14px}
+.back:hover{color:var(--ink);border-color:var(--muted)}
+.phead{display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.phead .lead{max-width:68ch}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card.mine{border-style:dashed}
+.card.empty{color:var(--muted);font-style:italic;text-align:center;padding:22px 18px}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.ch h3{flex:1;min-width:0}
+.acts{display:flex;gap:6px;flex:none}
+.free{white-space:pre-wrap;overflow-wrap:anywhere;max-width:72ch}
+.meta{font-family:var(--font-mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+.mini{border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:5px 10px;font-size:13px;color:var(--muted)}
+.mini:hover{border-color:var(--muted);color:var(--ink)}
+.mini.danger{color:var(--accent);border-color:var(--accent)}
+.add{border:1.5px dashed var(--line);border-radius:10px;background:transparent;min-height:56px;font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;display:flex;align-items:center;justify-content:center;gap:8px}
+.add:hover{border-color:var(--muted);color:var(--ink)}
+.add .plus{font-size:26px;line-height:1;color:var(--accent)}
+form.editor{background:var(--sheet);border:1.5px solid var(--ink);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:10px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+label.f input,label.f textarea{padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);color:var(--ink);font-size:16px;width:100%}
+label.f textarea{min-height:160px;resize:vertical;line-height:1.5}
+.frow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--sheet);border-radius:6px;padding:8px 14px;font-size:15px}
+.btn.primary{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+/* Notes perso : liste à cocher */
+.todo{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.todo li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:start;padding:10px 0;border-top:1px solid var(--soft)}
+.todo li:first-child{border-top:0;padding-top:0}
+.todo input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:var(--go)}
+.todo li.done span{color:var(--muted);text-decoration:line-through}
+.todo .x{border:0;background:transparent;color:var(--muted);font-size:18px;line-height:1;padding:2px 6px}
+.todo .x:hover{color:var(--accent)}
+.todoadd{display:flex;gap:8px}
+.todoadd input{flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sheet);font-size:16px}
+.persobar{background:var(--me-bg);border-left:3px solid var(--me);padding:10px 14px;font-size:15px;max-width:72ch}
+
+/* Fiches intégrées (contenu de formation) */
+.card.fix{gap:12px}
+.fix .body{display:flex;flex-direction:column;gap:10px;max-width:72ch}
+.fix h4{font-family:var(--font-display);font-size:18px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;margin:6px 0 0}
+.fix ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
+.fix .rule{background:var(--accent-bg);border-left:3px solid var(--accent);padding:10px 14px}
+.fix table{border-collapse:collapse;width:100%;font-size:15px;table-layout:fixed}
+.fix th,.fix td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.fix th{background:var(--soft);font-weight:600}
+
+/* Fiches repliables */
+.kbsearch input{width:100%;box-sizing:border-box;font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--sheet);color:var(--ink)}
+table.kb td .en{display:block;font-size:13px;font-style:italic;color:var(--muted);margin-top:1px}
+table.kb td.key{font-family:var(--font-mono);font-size:14px;word-break:keep-all;overflow-wrap:normal;hyphens:none}
+table.kb th:nth-child(2){width:21%}table.kb th:nth-child(3){width:25%}
+@media print{.kbsearch{display:none}}
+
+.grp{font-family:var(--font-display);text-transform:uppercase;letter-spacing:.04em;font-size:15px;color:var(--muted);margin:14px 2px 0;font-weight:700}
+.grp:first-child{margin-top:0}
+
+details.card{padding:0;gap:0;display:block}
+details.card>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:14px 18px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h3{margin:0;font-size:19px}
+details.card>summary::after{content:"›";font-size:26px;line-height:1;color:var(--accent);transition:transform .15s}
+details.card[open]>summary::after{transform:rotate(90deg)}
+details.card[open]>summary{border-bottom:1px solid var(--soft)}
+details.card>.inner{padding:14px 18px 18px;display:flex;flex-direction:column;gap:12px}
+.pdfbar{display:flex;gap:6px;flex-wrap:wrap}
+.cards{display:flex;flex-direction:column;gap:8px}
+@media (max-width:480px){details.card>summary,details.card>.inner{padding-left:14px;padding-right:14px}}
+
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.foot{font-size:13px;color:var(--muted);text-align:center}
+.tosom{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;background:var(--ink);color:var(--paper);border:0;border-radius:999px;padding:13px 28px;font-family:var(--font-display);font-size:20px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.back{margin-top:56px}
+
+@media screen{.panel:not(.on){display:none}.home:not(.on){display:none}}
+@media (max-width:480px){.card{padding:14px}}
+@media print{
+  @page{size:A4;margin:16mm}
+  body{background:#fff;color:#000;padding:0;font-size:11.5pt}
+  .home,.back,.mini,.add,form.editor,.tosom,.tools,.todoadd,.todo .x,.noprint{display:none!important}
+  .panel{display:flex!important;break-before:page}
+  .panel.perso{display:none!important}
+  .card{border:0;padding:0 0 10px}
+  .card.empty{display:none}
+  .card{break-inside:avoid}
+  details.card>summary::after,.pdfbar{display:none!important}
+  details.card>summary{padding:0 0 6px}
+  details.card>.inner{padding:0}
+  body.printone .home,body.printone .panel{display:none!important}
+  body.printone .panel.printpanel{display:flex!important;break-before:auto}
+  body.printone .panel.printpanel .phead,body.printone .cards>.card:not(.printme),body.printone .cards>.grp{display:none!important}
+  body.printone .card.printme{break-inside:auto}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ===== SOMMAIRE ===== -->
+  <section class="home on" id="home">
+    <div class="head">
+      <!-- icône originale : écran de montage avec timeline -->
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect x="2" y="2" width="60" height="60" rx="14" fill="#1F2633"/>
+        <rect x="10" y="12" width="44" height="22" rx="3" fill="#2B3446" stroke="#5B6B86" stroke-width="1.5"/>
+        <path d="M27 18 L39 23 L27 28 Z" fill="#E8ECF2"/>
+        <rect x="10" y="40" width="20" height="5" rx="1.5" fill="#3FA7E0"/>
+        <rect x="32" y="40" width="22" height="5" rx="1.5" fill="#E2483F"/>
+        <rect x="10" y="48" width="30" height="5" rx="1.5" fill="#9BCB3C"/>
+        <rect x="42" y="48" width="12" height="5" rx="1.5" fill="#3FA7E0"/>
+        <rect x="35" y="37" width="2" height="19" fill="#F4C542"/>
+      </svg>
+      <div class="t">
+        <span class="eyebrow">Carnet de formation</span>
+        <h1>Formation DaVinci Resolve</h1>
+      </div>
+    </div>
+    <nav class="som" id="som" aria-label="Sommaire"></nav>
+    <div class="tools noprint">
+      <button class="mini" id="exp">Copier mes fiches (sauvegarde)</button>
+      <button class="mini" id="imp">Restaurer depuis un fichier</button>
+      <input type="file" id="impf" accept=".json,.txt,application/json,text/plain" hidden>
+    </div>
+    <p class="foot">Les fiches ajoutées et les notes sont enregistrées sur cet appareil seulement.</p>
+  </section>
+
+  <div id="panels"></div>
+</div>
+<a class="tosom noprint" href="#" id="tosom" hidden>‹ Sommaire</a>
+
+<script>
+const SECTIONS = [
+  {id:"notes", t:"Notes", d:"Mes notes de préparation", perso:true},
+  {id:"repertoire", t:"Répertoires de travail", d:"Organisation des dossiers sur le disque interne et le disque externe"},
+  {id:"projet", t:"Paramètres", d:"Préférences, paramètres du projet et bibliothèques de projets"},
+  {id:"media", t:"Page Média", d:"Importer et organiser les rushs"},
+  {id:"montage", t:"Page Montage", d:"Monter sur la timeline"},
+  {id:"couleur", t:"Page Couleur", d:"Corriger et étalonner l'image"},
+  {id:"export", t:"Page Export", d:"Exporter le film"},
+  {id:"raccourcis", t:"Raccourcis clavier", d:"Les raccourcis par défaut de Resolve, par page et par usage", search:true},
+  {id:"tips", t:"Tips and tricks", d:"Astuces"}
+];
+const BUILTIN = {
+  repertoire: [
+    {title: "Pourquoi deux répertoires de travail", html: `
+      <p>DaVinci Resolve fabrique beaucoup de fichiers en travaillant : le cache (des images précalculées pour que la lecture soit fluide), les images de référence de la galerie, les proxys, les médias optimisés. Très vite, ça représente beaucoup de place.</p>
+      <p>Or un ordinateur a besoin d'espace libre sur son disque interne pour bien fonctionner. Si ce disque se remplit, tout ralentit, Resolve compris.</p>
+      <h4>Le principe</h4>
+      <ul>
+        <li><b>Le disque interne</b> sert à faire tourner l'ordinateur et Resolve. On y enregistre le moins de choses possible : les sauvegardes du projet et les assets qu'on réutilise de projet en projet.</li>
+        <li><b>Un disque externe</b> reçoit tout le reste : les projets, les rushs, les rendus, les fichiers de travail.</li>
+      </ul>
+      <p>On a donc deux répertoires de travail, un sur chaque disque, organisés de la même façon.</p>
+      <h4>Un dossier de base, avec un nom qui nous parle</h4>
+      <p>Sur chaque disque, on commence par créer un dossier de base, et c'est à l'intérieur qu'on range tout le reste. Son nom est libre : l'important est qu'on le reconnaisse tout de suite. On peut l'appeler par exemple <b>Production vidéo</b>, <b>Vidéo</b> ou <b>Montage</b>. Dans ce carnet, on a pris Production vidéo. Comme ça, on peut mettre d'autres choses sur le même disque sans tout mélanger, plutôt que d'éparpiller les dossiers directement à la racine.</p>
+      <div class="rule"><b>À retenir :</b> deux endroits pour enregistrer : le disque interne pour le strict minimum, le disque externe pour le travail.</div>
+    `},
+    {title: "Sur l'ordinateur : le disque interne", html: `
+      <p>Dans <b>Documents</b>, on crée son dossier de base (ici <b>Production vidéo</b>), avec à l'intérieur :</p>
+      <svg role="img" aria-label="Arborescence : Documents › Production vidéo" style="width:100%;max-width:400px;height:auto;display:block;margin:6px 0" viewBox="0 0 290 302" font-family="Source Sans 3, Segoe UI, sans-serif"><path d="M6 20.0 h6 l2 2 h8 v10 h-16 z" fill="var(--accent)" fill-opacity="0.9"/><text x="28" y="31.0" font-size="15" font-weight="700" fill="var(--ink)">Documents › Production vidéo</text><path d="M14 34.0 V50.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 44.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="55.0" font-size="14" font-weight="700" fill="var(--ink)">01 Projet</text><path d="M14 34.0 V74.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 68.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="79.0" font-size="14" font-weight="700" fill="var(--ink)">02 Assets</text><path d="M38 82.0 V98.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 92.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="103.0" font-size="13" font-weight="400" fill="var(--ink)">Banques de sons</text><path d="M38 82.0 V122.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 116.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="127.0" font-size="13" font-weight="400" fill="var(--ink)">Banques d&#x27;images</text><path d="M38 82.0 V146.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 140.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="151.0" font-size="13" font-weight="400" fill="var(--ink)">Éléments graphiques</text><path d="M38 82.0 V170.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 164.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="175.0" font-size="13" font-weight="400" fill="var(--ink)">DCTL et LUT</text><path d="M38 82.0 V194.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 188.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="199.0" font-size="13" font-weight="400" fill="var(--ink)">Fond vert</text><path d="M14 34.0 V218.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 212.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="223.0" font-size="14" font-weight="700" fill="var(--ink)">03 Backup</text><path d="M14 34.0 V242.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 236.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="247.0" font-size="14" font-weight="700" fill="var(--ink)">04 Rendus temporaires</text><path d="M14 34.0 V266.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 260.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="271.0" font-size="14" font-weight="700" fill="var(--ink)">05 Rendus finaux</text><path d="M14 34.0 V290.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 284.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="295.0" font-size="14" font-weight="700" fill="var(--ink)">06 Archives</text></svg>
+      <table>
+        <tr><th>Dossier</th><th>Ce qu'on y met</th></tr>
+        <tr><td>01 Projet</td><td>Un dossier de départ pour les projets.</td></tr>
+        <tr><td>02 Assets</td><td>Ce qu'on réutilise de projet en projet : pirates, DCTL et LUT, presets, éléments filmés sur fond vert à incruster, une petite banque de sons et d'images.</td></tr>
+        <tr><td>03 Backup</td><td>Les sauvegardes du projet. Si le disque externe lâche, le projet existe encore ailleurs.</td></tr>
+        <tr><td>04 Rendus temporaires</td><td>Les exports de travail : versions à montrer, essais.</td></tr>
+        <tr><td>05 Rendus finaux</td><td>Les exports définitifs.</td></tr>
+        <tr><td>06 Archives</td><td>Les projets terminés, rangés à part pour ne plus encombrer les dossiers de travail.</td></tr>
+      </table>
+      <h4>Les assets en double</h4>
+      <p>Le disque externe est un outil de travail : on ne l'a pas toujours avec soi, on peut l'oublier, ou travailler avec un autre disque selon le projet. Ce qu'on veut garder et réutiliser d'un projet à l'autre a donc sa place sur le disque interne.</p>
+      <ul>
+        <li><b>Sur le disque interne :</b> les assets dont on est sûr d'avoir besoin à nouveau. Les pirates, les DCTL et les LUT prennent très peu de place, et une petite banque de sons et d'images reste raisonnable.</li>
+        <li><b>Sur le disque externe aussi :</b> une copie de ces mêmes assets, pour travailler. On les a donc à double, et c'est voulu : si on oublie le disque externe, on y a quand même accès.</li>
+        <li><b>Seulement sur le disque externe :</b> ce qu'on télécharge pour un besoin ponctuel, dans le dossier Temporaire.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> ce qu'on est certain de réutiliser va sur le disque interne (et en copie sur l'externe). Ce qui est temporaire reste sur le disque externe. Pour le reste, ce répertoire doit rester léger.</div>
+    `},
+    {title: "Sur le disque externe", html: `
+      <p>À la racine du disque, on crée le même dossier de base (ici <b>Production vidéo</b>), avec à l'intérieur :</p>
+      <svg role="img" aria-label="Arborescence : Production vidéo" style="width:100%;max-width:400px;height:auto;display:block;margin:6px 0" viewBox="0 0 290 422" font-family="Source Sans 3, Segoe UI, sans-serif"><path d="M6 20.0 h6 l2 2 h8 v10 h-16 z" fill="var(--accent)" fill-opacity="0.9"/><text x="28" y="31.0" font-size="15" font-weight="700" fill="var(--ink)">Production vidéo</text><path d="M14 34.0 V50.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 44.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="55.0" font-size="14" font-weight="700" fill="var(--ink)">01 Projets</text><path d="M38 58.0 V74.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 68.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="79.0" font-size="13" font-weight="400" fill="var(--ink)">Nom du projet</text><path d="M62 82.0 V98.0 H76" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M78 92.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="100" y="103.0" font-size="13" font-weight="400" fill="var(--ink)">Rushs</text><path d="M62 82.0 V122.0 H76" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M78 116.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="100" y="127.0" font-size="13" font-weight="400" fill="var(--ink)">Audio</text><path d="M62 82.0 V146.0 H76" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M78 140.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="100" y="151.0" font-size="13" font-weight="400" fill="var(--ink)">Graphics (si besoin)</text><path d="M14 34.0 V170.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 164.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="175.0" font-size="14" font-weight="700" fill="var(--ink)">02 Assets</text><path d="M38 178.0 V194.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 188.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="199.0" font-size="13" font-weight="400" fill="var(--ink)">Banques de sons</text><path d="M38 178.0 V218.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 212.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="223.0" font-size="13" font-weight="400" fill="var(--ink)">Banques de vidéos</text><path d="M38 178.0 V242.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 236.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="247.0" font-size="13" font-weight="400" fill="var(--ink)">Pirates et éléments graphiques</text><path d="M38 178.0 V266.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 260.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="271.0" font-size="13" font-weight="400" fill="var(--ink)">Presets</text><path d="M38 178.0 V290.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 284.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="295.0" font-size="13" font-weight="400" fill="var(--ink)">DCTL et LUT</text><path d="M38 178.0 V314.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 308.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="319.0" font-size="13" font-weight="400" fill="var(--ink)">Fond vert</text><path d="M14 34.0 V338.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 332.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="343.0" font-size="14" font-weight="700" fill="var(--ink)">03 Temporaire</text><path d="M14 34.0 V362.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 356.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="367.0" font-size="14" font-weight="700" fill="var(--ink)">04 Rendus temporaires</text><path d="M14 34.0 V386.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 380.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="391.0" font-size="14" font-weight="700" fill="var(--ink)">05 Rendus finaux</text><path d="M14 34.0 V410.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 404.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="415.0" font-size="14" font-weight="700" fill="var(--ink)">06 Documents</text></svg>
+      <table>
+        <tr><th>Dossier</th><th>Ce qu'on y met</th></tr>
+        <tr><td>01 Projets</td><td>Tous les projets, regroupés au même endroit, avec un dossier par projet. Dans chaque projet : <b>Rushs</b> (les images tournées), <b>Audio</b> (sons, musiques, voix) et, si besoin, <b>Graphics</b> (titres, logos et éléments graphiques propres à ce projet).</td></tr>
+        <tr><td>02 Assets</td><td>Ce qu'on a envie de garder : banques de sons, banques de vidéos, éléments graphiques comme les « pirates » (les petits bandeaux ou logos dans un coin de l'image), presets, DCTL et LUT, éléments filmés sur fond vert à incruster. Les assets qu'on réutilise souvent sont aussi copiés sur le disque interne.</td></tr>
+        <tr><td>03 Temporaire</td><td>Ce qu'on n'a pas envie de garder : fichiers de passage, essais, téléchargements à trier.</td></tr>
+        <tr><td>04 Rendus temporaires</td><td>Les exports de travail.</td></tr>
+        <tr><td>05 Rendus finaux</td><td>Les exports définitifs.</td></tr>
+        <tr><td>06 Documents</td><td>Scénario, storyboard, modes d'emploi, documents reçus du client.</td></tr>
+      </table>
+      <p>C'est une base : chacun peut l'adapter à sa façon de s'organiser, par exemple en ajoutant des sous-dossiers dans Assets, ou un dossier Temporaire à côté. L'important est de garder la même logique d'un projet à l'autre.</p>
+    `},
+    {title: "Répartir le travail entre les disques", html: `
+      <p>Travailler avec deux disques ne sert pas qu'à garder de la place : ça répartit aussi le travail de la machine.</p>
+      <table>
+        <tr><th>Disque</th><th>Son rôle</th></tr>
+        <tr><td>Disque interne</td><td>Fait tourner le système et Resolve.</td></tr>
+        <tr><td>Disque externe</td><td>Lecture des rushs et écriture des fichiers (rendus, proxys).</td></tr>
+        <tr><td>Troisième disque (option)</td><td>Le cache de Resolve, qui est lu et écrit en permanence pendant la lecture. Le mieux est un SSD rapide.</td></tr>
+      </table>
+      <p>On choisit l'emplacement du cache, des proxys et des images de la galerie dans les réglages de Resolve.</p>
+      <h4>Les rendus vont-ils plus vite sur un autre disque ?</h4>
+      <ul>
+        <li>La vitesse d'un rendu dépend surtout du processeur et de la carte graphique : décoder les rushs, calculer les effets, encoder le fichier.</li>
+        <li>Un fichier H.264 ou H.265 a un petit débit : n'importe quel disque suit. Changer de disque ne change presque rien.</li>
+        <li>Ça peut compter avec des codecs lourds (ProRes HQ ou 4444, DNxHR HQX) en haute résolution, ou avec un disque lent, comme un disque dur mécanique en USB.</li>
+        <li>Sur un disque mécanique, lire les rushs et écrire le rendu en même temps ralentit, parce que la tête de lecture fait des allers-retours. Sur un SSD, c'est beaucoup moins sensible.</li>
+      </ul>
+      <div class="rule">⚠ <b>Point d'attention :</b> un troisième disque pour les rendus fait gagner du temps surtout avec des disques mécaniques ou des codecs très lourds. Avec des SSD rapides et des exports en H.264, le gain est souvent faible. Le plus sûr : exporter le même extrait vers chaque disque et comparer le temps de rendu.</div>
+    `}
+  ],
+  projet: [
+    {group: "Préférences", placeholder: true},
+    {group: "Paramètres du projet", title: "Ratio et résolution : deux choses différentes", html: `
+      <p>Avant de créer un projet, il faut distinguer deux réglages qu'on confond souvent.</p>
+      <table>
+        <tr><th>Le ratio</th><td>La <b>forme</b> du cadre : la largeur divisée par la hauteur. 16:9, 9:16, 2:1… Il ne dit rien de la finesse de l'image.</td></tr>
+        <tr><th>La résolution</th><td>Le <b>nombre de pixels</b> : largeur × hauteur. 1920 × 1080, 3840 × 2160… Elle dit la finesse de l'image.</td></tr>
+      </table>
+      <h4>Le même ratio, des résolutions différentes</h4>
+      <p>HD (1920 × 1080) et UHD (3840 × 2160) ont la même forme : 1920 ÷ 1080 = 1,78 et 3840 ÷ 2160 = 1,78, c'est le 16:9. L'UHD est deux fois plus large et deux fois plus haute : quatre fois plus de pixels. Passer d'une timeline UHD à un export HD ne change pas l'image, seulement sa finesse.</p>
+      <h4>La même largeur, des ratios différents</h4>
+      <p>3840 × 2160 (16:9) et 3840 × 1920 (2:1) ont la même largeur, mais pas la même forme. Changer de ratio, c'est recadrer : on garde une partie de l'image et on perd le reste (en haut et en bas pour un 2:1, sur les côtés pour un vertical).</p>
+      <h4>Les résolutions courantes</h4>
+      <table>
+        <tr><th>Nom</th><th>Résolution</th><th>Ratio</th><th>Usage</th></tr>
+        <tr><td>HD 720p</td><td>1280 × 720</td><td>16:9</td><td>Ancien web, petits fichiers</td></tr>
+        <tr><td>HD · Full HD · 1080p</td><td>1920 × 1080</td><td>16:9</td><td>Web, télévision HD</td></tr>
+        <tr><td>UHD · « 4K »</td><td>3840 × 2160</td><td>16:9</td><td>La « 4K » des caméras grand public, des téléphones et des télévisions</td></tr>
+        <tr><td>DCI 4K</td><td>4096 × 2160</td><td>≈ 1,9:1</td><td>La 4K du cinéma, un peu plus large</td></tr>
+        <tr><td>Vertical HD</td><td>1080 × 1920</td><td>9:16</td><td>Reels, TikTok, Shorts</td></tr>
+        <tr><td>Vertical 4K</td><td>2160 × 3840</td><td>9:16</td><td>Vertical en haute définition</td></tr>
+      </table>
+      <div class="rule"><b>« 4K » n'est pas une seule résolution :</b> sur une caméra grand public ou un téléphone, « 4K » veut presque toujours dire UHD, 3840 × 2160. La 4K du cinéma (DCI) fait 4096 pixels de large.</div>
+    `},
+    {group: "Paramètres du projet", title: "Les images par seconde", html: `
+      <p>La cadence (en anglais <i>frame rate</i>, en abrégé fps ou i/s), c'est le nombre d'images par seconde. Elle se choisit avant de tourner : toutes les caméras et le projet de montage doivent être réglés pareil.</p>
+      <table>
+        <tr><th>Cadence</th><th>D'où elle vient</th><th>Usage</th></tr>
+        <tr><td><b>23,976</b></td><td>24 × 1000/1001 : le cinéma adapté à la télévision américaine en couleur</td><td>Le « 24p » de beaucoup de caméras, séries et films américains</td></tr>
+        <tr><td><b>24</b></td><td>La cadence du cinéma depuis le parlant (fin des années 1920)</td><td>Projection en salle</td></tr>
+        <tr><td><b>25</b></td><td>Le courant électrique européen à 50 Hz (normes de télévision PAL et SECAM)</td><td>Télévision en Europe, et donc en Suisse</td></tr>
+        <tr><td><b>29,97</b></td><td>30 × 1000/1001 : la télévision américaine en couleur (NTSC), depuis 1953</td><td>Télévision aux États-Unis et au Canada</td></tr>
+        <tr><td><b>30</b></td><td>Le courant électrique américain à 60 Hz</td><td>Réglage par défaut des iPhones, web</td></tr>
+        <tr><td><b>50</b></td><td>Le double de 25</td><td>Mouvement très fluide, ou ralenti × 2 dans un projet à 25</td></tr>
+        <tr><td><b>59,94 · 60</b></td><td>Le double de 29,97 et de 30</td><td>Sport et jeux vidéo, ou ralenti × 2 dans un projet à 30</td></tr>
+      </table>
+      <h4>Pourquoi 23,976 et 29,97 ?</h4>
+      <p>La télévision américaine en noir et blanc tournait à 30 images par seconde, calée sur le courant à 60 Hz. Quand la couleur a été ajoutée en 1953, il a fallu ralentir très légèrement la cadence, d'un facteur 1000/1001, pour éviter une interférence entre le signal de couleur et le signal du son : 30 est devenu 29,97. Un film à 24 images par seconde, pour passer à cette télévision, a été ralenti du même facteur : 24 est devenu 23,976 (souvent arrondi à 23,98).</p>
+      <p>Sur beaucoup de caméras, le menu affiche « 24p » pour du 23,976. Certaines proposent les deux. Dans Resolve, la cadence réelle d'un clip se lit dans ses métadonnées, sur la page Média.</p><p>Sur les caméras Sony, un réglage <b>NTSC/PAL</b> décide des cadences proposées. Selon les modes d'emploi de Sony, le 23,98 n'est disponible qu'en NTSC. Pour filmer à 25 ou 50, régler la caméra sur PAL.</p>
+      <h4>En Suisse : 25 ou 50</h4>
+      <p>Le courant est à 50 Hz : beaucoup de lampes scintillent 100 fois par seconde. À 25 ou 50 images par seconde, avec une vitesse d'obturation de 1/50 ou 1/100, le scintillement ne se voit pas. À 30 ou 60, des bandes ou un clignotement peuvent apparaître.</p>
+      <h4>Les téléphones</h4>
+      <ul>
+        <li><b>iPhone :</b> selon Apple, l'appareil photo filme par défaut à 30 images par seconde. Pour filmer à 25 : Réglages, Appareil photo, Enregistrement vidéo, puis activer l'option des formats PAL.</li>
+        <li><b>La cadence automatique :</b> sur les iPhone récents, une option (Auto FPS) peut baisser la cadence à 24 en faible lumière. La désactiver pour garder la même cadence que les autres caméras.</li>
+        <li>Les noms exacts des menus varient selon le modèle, la version du système et la langue.</li>
+      </ul>
+      <h4>Le ralenti</h4>
+      <p>Filmer à 50 images par seconde et lire à 25, c'est un ralenti propre deux fois plus lent : chaque image enregistrée est montrée. Ralentir au montage un plan filmé à 25 oblige au contraire le logiciel à inventer ou à répéter des images.</p>
+      <div class="rule"><b>À retenir :</b> une seule cadence pour tout le projet. Mélanger 25 et 30 fait apparaître des saccades une fois les plans réunis sur la timeline.</div>
+    `},
+    {group: "Paramètres du projet", title: "Les codecs : bits, 4:2:2, débit", html: `
+<p>Un fichier vidéo, c'est des images compressées pour prendre moins de place. La façon de compresser s'appelle le <b>codec</b>. Trois réglages décident de ce qui est gardé : la profondeur de couleur (les bits), l'échantillonnage de la couleur (4:2:0, 4:2:2, 4:4:4) et le débit.</p>
+<h4>Codec et conteneur</h4>
+<p>Le <b>conteneur</b> est l'enveloppe du fichier : .mp4, .mov, .mxf. Le <b>codec</b> est la façon dont l'image est compressée à l'intérieur : H.264, H.265, ProRes… Un même conteneur peut contenir des codecs différents. Renommer un fichier .mov en .mp4 ne change pas son codec.</p>
+<h4>8 bits ou 10 bits</h4>
+<p>Le nombre de bits dit combien de nuances chaque couleur peut prendre, du noir au maximum.</p>
+<table><tr><th>Profondeur</th><th>Nuances par couleur</th><th>Usage</th></tr><tr><td>8 bits</td><td>256</td><td>Diffusion web, la plupart des vidéos finies</td></tr><tr><td>10 bits</td><td>1024</td><td>Tournage en log, étalonnage</td></tr><tr><td>12 bits</td><td>4096</td><td>RAW, cinéma</td></tr></table>
+<p>En 10 bits, les dégradés (un ciel, un mur éclairé) restent lisses quand on pousse l'étalonnage. En 8 bits, des marches peuvent apparaître (le <i>banding</i>). Pour filmer en log, le 10 bits est nécessaire.</p>
+<h4>4:4:4, 4:2:2, 4:2:0 : l'échantillonnage de la couleur</h4>
+<p>La vidéo sépare la luminosité de chaque pixel et sa couleur. Notre œil voit beaucoup mieux les détails de luminosité que les détails de couleur. Les codecs gardent donc la luminosité de chaque pixel, mais partagent souvent la couleur entre plusieurs pixels voisins.</p>
+<svg role="img" aria-label="Trois grilles de huit pixels, quatre de large et deux de haut. En 4:4:4, chaque pixel a sa propre couleur. En 4:2:2, deux pixels côte à côte partagent la même couleur : quatre couleurs pour huit pixels. En 4:2:0, un carré de quatre pixels partage la même couleur : deux couleurs pour huit pixels. La luminosité, elle, est gardée pour chaque pixel." style="width:100%;max-width:520px;height:auto;display:block;margin:6px 0" viewBox="0 0 520 150"><rect x="10" y="40" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="44" y="40" width="34" height="34" fill="#F2A33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="78" y="40" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="112" y="40" width="34" height="34" fill="#3DB24B" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="10" y="74" width="34" height="34" fill="#2BB8D6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="44" y="74" width="34" height="34" fill="#2E55D9" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="78" y="74" width="34" height="34" fill="#7B4FD6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="112" y="74" width="34" height="34" fill="#C23FB0" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="10" y="40" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="44" y="40" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="78" y="40" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="112" y="40" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="10" y="74" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="44" y="74" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="78" y="74" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="112" y="74" width="34" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<text x="78" y="28" text-anchor="middle" font-size="13" fill="#1A1E26">4:4:4</text>
+<text x="78" y="132" text-anchor="middle" fill="#5B6472" font-size="11">8 couleurs</text><rect x="192" y="40" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="226" y="40" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="260" y="40" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="294" y="40" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="192" y="74" width="34" height="34" fill="#2BB8D6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="226" y="74" width="34" height="34" fill="#2BB8D6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="260" y="74" width="34" height="34" fill="#7B4FD6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="294" y="74" width="34" height="34" fill="#7B4FD6" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="192" y="40" width="68" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="260" y="40" width="68" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="192" y="74" width="68" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="260" y="74" width="68" height="34" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<text x="260" y="28" text-anchor="middle" font-size="13" fill="#1A1E26">4:2:2</text>
+<text x="260" y="132" text-anchor="middle" fill="#5B6472" font-size="11">4 couleurs</text><rect x="374" y="40" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="408" y="40" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="442" y="40" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="476" y="40" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="374" y="74" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="408" y="74" width="34" height="34" fill="#E2483F" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="442" y="74" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="476" y="74" width="34" height="34" fill="#F2D33A" fill-opacity=".55" stroke="#1A1E26" stroke-width="1"/>
+<rect x="374" y="40" width="68" height="68" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<rect x="442" y="40" width="68" height="68" fill="none" stroke="#1A1E26" stroke-width="2.5"/>
+<text x="442" y="28" text-anchor="middle" font-size="13" fill="#1A1E26">4:2:0</text>
+<text x="442" y="132" text-anchor="middle" fill="#5B6472" font-size="11">2 couleurs</text></svg><p><i>Chaque case est un pixel : huit pixels par grille. Les cadres épais montrent les pixels qui partagent la même couleur. La luminosité, elle, est gardée pour chaque pixel.</i></p>
+<table><tr><th>Notation</th><th>La couleur est gardée…</th><th>Usage</th></tr><tr><td>4:4:4</td><td>Pour chaque pixel</td><td>Effets visuels, incrustation, masters haut de gamme</td></tr><tr><td>4:2:2</td><td>Pour deux pixels côte à côte : la moitié de l'information de couleur</td><td>Tournage et montage professionnels, télévision</td></tr><tr><td>4:2:0</td><td>Pour un carré de quatre pixels : le quart de l'information de couleur</td><td>Téléphones, la plupart des caméras grand public, diffusion web (YouTube, réseaux)</td></tr></table>
+<p>À l'œil, sur une image finie, la différence entre 4:2:0 et 4:2:2 se voit rarement. Elle compte quand on travaille l'image : incrustation sur fond vert, étalonnage poussé, recadrage fort. Les contours de couleur restent alors plus nets en 4:2:2.</p>
+<h4>Lire une fiche technique</h4>
+<p>Les deux réglages s'écrivent souvent ensemble. « 4:2:2 10 bits » : la couleur partagée par deux pixels côte à côte, 1024 nuances par couleur. C'est la qualité visée pour tourner quand l'image sera étalonnée. « 4:2:0 8 bits » : le format de la plupart des vidéos diffusées sur le web.</p>
+<h4>Intra ou Long GOP</h4>
+<table><tr><th>Intra (All-Intra)</th><td>Chaque image est compressée seule. Fichiers plus lourds, mais faciles à lire et à monter.</td></tr><tr><th>Long GOP</th><td>Les images sont compressées par groupes : seules certaines sont complètes, les autres ne gardent que ce qui change. Fichiers plus légers, mais plus lourds à lire pour l'ordinateur pendant le montage.</td></tr></table>
+<h4>Le débit</h4>
+<p>Le débit, c'est la quantité de données que la caméra écrit sur la carte à chaque seconde de vidéo. Il se mesure en mégabits par seconde (Mbit/s).</p><p>Les bits et le 4:2:2 disent <b>quelle précision</b> on garde pour chaque pixel. Le débit dit <b>combien de place</b> la compression a pour décrire toutes les images d'une seconde : c'est la taille du tuyau.</p><ul><li><b>Peu de débit :</b> le codec doit jeter beaucoup d'information. Ça se voit surtout dans ce qui bouge ou qui a beaucoup de détails : de l'eau, des feuilles, une foule, du grain, un mouvement de caméra rapide. L'image devient floue, baveuse, ou se casse en petits carrés.</li><li><b>Beaucoup de débit :</b> le codec garde presque tout, mais le fichier est plus lourd.</li><li><b>Bits et octets :</b> un octet vaut 8 bits. 100 Mbit/s, c'est 12,5 Mo par seconde, soit 750 Mo par minute et 45 Go par heure. C'est ce qui décide combien de minutes tiennent sur une carte.</li><li><b>Le débit ne se compare qu'à codec égal :</b> le H.265 compresse plus efficacement que le H.264. À débit égal, il garde plus de détails.</li></ul><h4>Exemple : la Sony FX3 en 4K</h4><table><tr><th>Format</th><th>Compression</th><th>Couleur</th><th>Débit</th><th>Une minute</th></tr><tr><td>XAVC S-I · 25 i/s</td><td>Intra, H.264</td><td>4:2:2 10 bits</td><td>250 Mbit/s</td><td>≈ 1,9 Go</td></tr><tr><td>XAVC S-I · 50 i/s</td><td>Intra, H.264</td><td>4:2:2 10 bits</td><td>500 Mbit/s</td><td>≈ 3,8 Go</td></tr><tr><td>XAVC HS · 50 i/s</td><td>Long GOP, H.265</td><td>4:2:2 10 bits</td><td>200 Mbit/s</td><td>1,5 Go</td></tr><tr><td>XAVC HS · 50 i/s</td><td>Long GOP, H.265</td><td>4:2:0 10 bits</td><td>45 Mbit/s (réglage le plus bas)</td><td>≈ 340 Mo</td></tr><tr><td>XAVC S · 25 i/s</td><td>Long GOP, H.264</td><td>4:2:0 8 bits</td><td>100 Mbit/s</td><td>750 Mo</td></tr></table><p><i>Débits maximaux annoncés par Sony pour la FX3 en 4K (3840 × 2160). Le poids d'une minute est calculé à partir de ces débits. Pour comparaison, YouTube recommande d'envoyer une vidéo 4K à 25 images par seconde entre 35 et 45 Mbit/s.</i></p>
+<h4>Les codecs qu'on rencontre</h4>
+<table><tr><th>Codec</th><th>Type</th><th>Usage</th></tr><tr><td>H.264 (AVC)</td><td>Long GOP, très répandu</td><td>Diffusion web, téléphones, caméras grand public</td></tr><tr><td>H.265 (HEVC)</td><td>Long GOP, plus efficace que le H.264 : souvent 30 à 50 % de fichier en moins à qualité égale</td><td>Téléphones récents, caméras, diffusion 4K</td></tr><tr><td>ProRes (422, 422 HQ, 4444)</td><td>Intra, peu compressé</td><td>Montage, étalonnage, fichier master</td></tr><tr><td>DNxHR</td><td>Intra, peu compressé</td><td>Le même usage que le ProRes, très répandu sur PC</td></tr><tr><td>XAVC (Sony)</td><td>Famille de formats : en Intra (S-I) ou en Long GOP (S, HS)</td><td>Caméras Sony</td></tr></table>
+<div class="rule"><b>À retenir :</b> pour tourner une image qui sera étalonnée, viser du 10 bits, en 4:2:2 si la caméra le propose. Pour diffuser sur le web, un H.264 ou un H.265 en 4:2:0 suffit : c'est ce que les plateformes recompressent de toute façon.</div>
+    `},
+    {group: "Paramètres du projet", title: "Le RAW Sony (X-OCN) : XT, ST, LT", html: `
+      <p>Le X-OCN est le format RAW de Sony (caméras Venice, Burano, FX5…). Il enregistre l'image en 16 bits linéaire, avec toutes les informations du capteur, dans des fichiers bien plus légers qu'un RAW non compressé. Resolve le lit directement.</p>
+      <h4>Trois niveaux de compression</h4>
+      <table>
+        <tr><th>Niveau</th><th>Compression</th><th>Pour quoi</th></tr>
+        <tr><td>XT</td><td>La plus faible, fichiers les plus lourds</td><td>Qualité maximale : effets spéciaux, incrustations, gros recadrages.</td></tr>
+        <tr><td>ST</td><td>Standard</td><td>Convient à la plupart des projets.</td></tr>
+        <tr><td>LT</td><td>La plus forte, fichiers les plus légers</td><td>Quand on veut économiser de la place et alléger la lecture.</td></tr>
+      </table>
+      <p>Les trois restent du RAW 16 bits : on garde la même latitude en étalonnage (balance des blancs, exposition…). La différence porte sur la finesse des détails, visible surtout dans les cas exigeants.</p>
+      <h4>Dans Resolve</h4>
+      <ul>
+        <li>Les réglages RAW (balance des blancs, température, teinte, exposition, netteté…) se modifient dans l'onglet Camera Raw, plan par plan ou pour tout le projet dans les paramètres du projet.</li>
+        <li>Resolve lit les métadonnées du fichier et applique la bonne transformation d'entrée. En ACES, laisser la transformation d'entrée sur « No Input Transform ».</li>
+        <li>Si la lecture rame, on peut baisser la résolution de décodage pendant le montage, ou générer des proxys avec Resolve.</li>
+        <li>Avant l'export final, remettre le décodage en pleine résolution, ou cocher l'option qui force le debayer à la meilleure qualité dans les réglages de rendu.</li>
+      </ul>
+      <div class="rule">⚠ <b>Point d'attention :</b> pour la plupart des projets, ST ou même LT suffisent largement. Le RAW a un débit élevé : un SSD rapide compte souvent plus que la puissance de l'ordinateur pour une lecture fluide.</div>
+      <p><i>Source : guide X-OCN de Sony (pro.sony).</i></p>
+    `},
+    {group: "Paramètres du projet", title: "Régler le projet dans Resolve", html: `
+      <p>Les réglages se font dans les paramètres du projet : l'icône en forme de roue dentée, en bas à droite de l'interface, ou le menu Fichier. Ils s'enregistrent avec le projet. Les noms ci-dessous sont ceux de l'interface en anglais.</p>
+      <h4>Master Settings · Timeline Format</h4>
+      <table>
+        <tr><th>Réglage</th><th>Ce qu'il fait</th><th>Choix habituel</th></tr>
+        <tr><td>Timeline resolution</td><td>La résolution de la timeline, donc le ratio du projet</td><td>3840 × 2160 Ultra HD ou 1920 × 1080 HD</td></tr>
+        <tr><td>Use vertical resolution</td><td>Inverse largeur et hauteur pour un projet vertical</td><td>Coché pour un Reel (1080 × 1920)</td></tr>
+        <tr><td>Pixel aspect ratio</td><td>La forme des pixels</td><td>Square (carré)</td></tr>
+        <tr><td>Timeline frame rate</td><td>La cadence du projet</td><td>25 en Suisse</td></tr>
+        <tr><td>Playback frame rate</td><td>La cadence de lecture</td><td>La même que la timeline</td></tr>
+      </table>
+      <h4>La cadence se choisit avant d'importer</h4>
+      <ul>
+        <li>La <b>cadence du projet</b> ne peut plus être changée une fois les premiers médias importés.</li>
+        <li>Au <b>premier import</b>, si les clips ont une autre cadence que le projet, Resolve propose de changer la cadence du projet pour la leur. Cette question n'apparaît qu'une fois : répondre en sachant ce qu'on veut.</li>
+        <li>La <b>résolution</b>, elle, peut être changée plus tard sans problème.</li>
+      </ul>
+      <h4>Une timeline à une autre cadence</h4>
+      <p>Pour une timeline qui doit avoir une autre cadence que le projet : nouvelle timeline (Cmd+N sur Mac, Ctrl+N sur PC), décocher <b>Use Project Settings</b>, puis choisir la cadence dans l'onglet Format. Les clips peuvent ensuite être copiés depuis l'ancienne timeline.</p>
+      <h4>Timeline et export</h4>
+      <p>La résolution de l'export se règle sur la page Export (Deliver). On peut monter dans une timeline UHD et exporter en HD : l'image est simplement réduite. Le ratio, lui, doit être juste dès la timeline.</p>
+      <h4>Les clips d'une autre résolution</h4>
+      <p>Dans les paramètres du projet, la rubrique Image Scaling décide comment Resolve adapte un clip dont la résolution n'est pas celle de la timeline (le faire tenir en entier, ou remplir le cadre en recadrant). À vérifier quand on mélange des sources différentes, par exemple une caméra en UHD et un téléphone en HD.</p>
+      <div class="rule"><b>Exemple pour un court-métrage tourné en Suisse :</b> 3840 × 2160 (ou 1920 × 1080), pixels carrés, cadence de timeline 25, lecture à 25. ⚠ Point d'attention : c'est une proposition de départ ; le règlement d'un concours ou le lieu de diffusion passent avant. Les noms et l'emplacement des réglages peuvent changer d'une version de Resolve à l'autre : à vérifier dans sa version.</div>
+    `},
+    {group: "Paramètres du projet", title: "Les clips d'une autre cadence", html: `
+      <p>Resolve lit tous les clips d'une timeline à la cadence de la timeline. Un clip filmé à une autre cadence est adapté, mais pas toujours proprement.</p>
+      <table>
+        <tr><th>Clip</th><th>Timeline à 25</th><th>Résultat</th></tr>
+        <tr><td>25</td><td>Lu tel quel</td><td>Parfait</td></tr>
+        <tr><td>50</td><td>Une image sur deux est montrée</td><td>Vitesse normale, propre</td></tr>
+        <tr><td>50, ralenti à 50 %</td><td>Toutes les images sont montrées</td><td>Ralenti propre deux fois plus lent</td></tr>
+        <tr><td>30 ou 29,97</td><td>Des images sont sautées</td><td>Petites saccades</td></tr>
+        <tr><td>24 ou 23,976</td><td>Des images sont répétées</td><td>Petites saccades</td></tr>
+      </table>
+      <h4>Faire un ralenti à partir d'un clip à 50</h4>
+      <ul>
+        <li><b>Sur la timeline :</b> changer la vitesse du clip à 50 % (clic droit, Change Clip Speed).</li>
+        <li><b>Ou sur la page Média, avant de monter :</b> clic droit sur le clip, Clip Attributes, puis régler sa cadence sur 25. Le clip est alors lu image par image, deux fois plus lentement, et tout le clip devient un ralenti.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> le mélange de cadences est possible, mais seuls les multiples exacts (25 et 50, 30 et 60) restent fluides. Le plus simple reste de tourner toutes les caméras à la même cadence.</div>
+    `},
+    {group: "Bibliothèques de projets", title: "Qu'est-ce qu'une bibliothèque de projets", html: `
+      <p>Resolve n'enregistre pas les projets comme des fichiers qu'on range soi-même dans le Finder. Il les garde dans une <b>bibliothèque de projets</b>, qu'on voit dans le gestionnaire de projets, à l'ouverture du logiciel. Dans les anciennes versions, et dans beaucoup de tutoriels, on parle de <b>database</b> (base de données) : c'est la même chose.</p>
+      <ul>
+        <li>Une bibliothèque contient les projets, les dossiers dans lesquels on les range, et les préréglages des paramètres de projet.</li>
+        <li>On peut avoir plusieurs bibliothèques et passer de l'une à l'autre dans le gestionnaire de projets.</li>
+        <li><b>Les bibliothèques ne communiquent pas entre elles.</b> Un projet, un dossier ou un préréglage créé dans une bibliothèque n'apparaît pas dans les autres.</li>
+      </ul>
+      <p>Par défaut, la bibliothèque est enregistrée sur le disque de l'ordinateur. Il existe aussi des bibliothèques réseau, pour travailler à plusieurs sur les mêmes projets.</p>
+      <h4>Pas de fichier projet sur le disque</h4>
+      <p>C'est une grosse particularité de Resolve : contrairement à d'autres logiciels de montage, il ne crée pas de fichier projet qu'on retrouve dans un dossier. Le projet existe seulement dans la bibliothèque.</p>
+      <p>Pour avoir un fichier du projet, par exemple pour le partager ou le sauvegarder ailleurs, il faut l'exporter soi-même depuis le gestionnaire de projets. On obtient alors un fichier <b>.drp</b>.</p>
+      <div class="rule"><b>À retenir :</b> une bibliothèque est un classeur de projets. Chaque classeur est indépendant des autres. Le projet vit dans la bibliothèque : pour en avoir un fichier .drp, il faut l'exporter.</div>
+    `},
+    {group: "Bibliothèques de projets", title: "Organiser ses bibliothèques de projets", html: `
+      <p>Quelques bibliothèques bien séparées rendent le gestionnaire de projets plus lisible qu'une seule bibliothèque où tout s'accumule. Mais inutile d'en créer des dizaines : une par grand domaine de travail suffit, par exemple une pour les projets personnels et une pour les projets professionnels.</p>
+      <p>À l'intérieur, on range simplement les projets dans des dossiers : un dossier par année, puis les projets.</p>
+      <svg role="img" aria-label="Arborescence : Bibliothèque Perso" style="width:100%;max-width:400px;height:auto;display:block;margin:6px 0" viewBox="0 0 290 134" font-family="Source Sans 3, Segoe UI, sans-serif"><path d="M6 20.0 h6 l2 2 h8 v10 h-16 z" fill="var(--accent)" fill-opacity="0.9"/><text x="28" y="31.0" font-size="15" font-weight="700" fill="var(--ink)">Bibliothèque Perso</text><path d="M14 34.0 V50.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 44.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="55.0" font-size="14" font-weight="700" fill="var(--ink)">2026</text><path d="M38 58.0 V74.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 68.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="79.0" font-size="13" font-weight="400" fill="var(--ink)">Mariage Ludovic</text><path d="M38 58.0 V98.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 92.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="103.0" font-size="13" font-weight="400" fill="var(--ink)">Anniversaire Anne-Marie</text><path d="M38 58.0 V122.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 116.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="127.0" font-size="13" font-weight="400" fill="var(--ink)">Baptême François</text></svg>
+      <svg role="img" aria-label="Arborescence : Bibliothèque Pro" style="width:100%;max-width:400px;height:auto;display:block;margin:6px 0" viewBox="0 0 290 182" font-family="Source Sans 3, Segoe UI, sans-serif"><path d="M6 20.0 h6 l2 2 h8 v10 h-16 z" fill="var(--accent)" fill-opacity="0.9"/><text x="28" y="31.0" font-size="15" font-weight="700" fill="var(--ink)">Bibliothèque Pro</text><path d="M14 34.0 V50.0 H28" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M30 44.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="52" y="55.0" font-size="14" font-weight="700" fill="var(--ink)">2026</text><path d="M38 58.0 V74.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 68.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="79.0" font-size="13" font-weight="400" fill="var(--ink)">Le Perchoir</text><path d="M38 58.0 V98.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 92.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="103.0" font-size="13" font-weight="400" fill="var(--ink)">Temps présent</text><path d="M38 58.0 V122.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 116.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="127.0" font-size="13" font-weight="400" fill="var(--ink)">Mise au point</text><path d="M38 58.0 V146.0 H52" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M54 140.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="76" y="151.0" font-size="13" font-weight="400" fill="var(--ink)">Formation</text><path d="M62 154.0 V170.0 H76" fill="none" stroke="var(--line)" stroke-width="1.5"/><path d="M78 164.0 h6 l2 2 h8 v10 h-16 z" fill="var(--muted)" fill-opacity="0.55"/><text x="100" y="175.0" font-size="13" font-weight="400" fill="var(--ink)">Exercices</text></svg>
+      <h4>Une bibliothèque par type de projet ?</h4>
+      <p>Comme chaque bibliothèque a ses propres préréglages, on peut aussi faire une bibliothèque par type de projet quand les projets demandent des réglages vraiment différents (cadence, format, gestion des couleurs). Pour le reste, des dossiers dans une même bibliothèque suffisent. L'important est que l'organisation soit claire pour soi.</p>
+    `},
+    {group: "Bibliothèques de projets", title: "Partir d'une base maîtrisée", html: `
+      <p>Un nouveau projet démarre avec les réglages par défaut de la bibliothèque. Comme les bibliothèques ne communiquent pas, une nouvelle database repart des réglages d'usine de Resolve.</p>
+      <h4>Les préréglages de paramètres</h4>
+      <ul>
+        <li>Dans les paramètres du projet, on peut enregistrer ses réglages comme <b>préréglage</b>, et en faire le préréglage par défaut : chaque nouveau projet de cette bibliothèque partira de ces réglages.</li>
+        <li>On peut créer un préréglage par type de projet (par exemple 25 i/s HD, vertical pour les réseaux sociaux) et le charger au début du projet.</li>
+        <li>Un préréglage s'exporte dans un fichier (.preset) et s'importe dans une autre bibliothèque.</li>
+      </ul>
+      <h4>Le projet modèle</h4>
+      <p>On peut aussi garder un projet déjà réglé (paramètres, bins, timeline de départ) et partir de lui pour chaque nouveau projet, en l'enregistrant sous un autre nom.</p>
+      <h4>Passer d'une bibliothèque à l'autre</h4>
+      <p>Un projet s'exporte depuis le gestionnaire de projets dans un fichier (.drp), qu'on importe dans une autre bibliothèque. Il faut parfois relier à nouveau les médias. C'est aussi une manière simple de sauvegarder un projet.</p>
+      <div class="rule"><b>À retenir :</b> régler un projet type une fois pour toutes, l'enregistrer en préréglage ou en projet modèle, et le copier dans chaque bibliothèque. Ainsi, chaque projet démarre sur une base qu'on maîtrise.</div>
+    `},
+  ],
+  raccourcis: [
+    {title: "Lire les raccourcis · How to read the shortcuts", html: `
+      <ul>
+        <li><b>⌘</b> = Cmd, <b>⌥</b> = Option, <b>⇧</b> = Maj (Shift). Sur Windows : Ctrl, Alt, Maj.</li>
+        <li>Les raccourcis à une seule touche sont les mêmes sur Mac et Windows.</li>
+        <li><b>Un raccourci dépend de la page.</b> W fait le trim dynamique sur la page Montage, mais tout autre chose sur la page Couleur. Avant d'accuser une touche, vérifier sur quelle page on est.</li>
+        <li><b>Vérifier le préréglage clavier.</b> Resolve propose des claviers qui imitent Premiere Pro, Final Cut Pro 7 ou Media Composer. Si l'un d'eux est actif, les touches ne correspondent pas à cette liste. On remet le préréglage DaVinci Resolve dans la personnalisation du clavier (⌘⌥K).</li>
+        <li>Sur un MacBook, Début et Fin s'obtiennent avec Fn + ← et Fn + →.</li>
+      </ul>
+      <div class="rule">⚠ <b>Point d'attention :</b> ces listes sont faites pour un clavier anglais (QWERTY). Sur un clavier suisse romand, les touches de ponctuation (; ' / \\ [ ] , .) ne sont pas au même endroit, et certains raccourcis peuvent tomber sur une autre touche. La personnalisation du clavier (⌘⌥K) montre la liste exacte sur sa machine.</div>
+      <p><b>Chaque commande est donnée en français et en anglais</b> (en italique), pour s'y retrouver quelle que soit la langue de l'interface. La recherche marche dans les deux langues.</p><p><i>Sources : la liste des raccourcis par défaut publiée par Editors Keys, à jour pour DaVinci Resolve 21, et la liste de Benjamin Tantot (mai 2022, noms français de l'interface). Dans la liste de 2022, Ctrl correspond à Cmd et Alt à Option sur Mac.</i></p><div class="rule">⚠ <b>Point d'attention :</b> les noms français des raccourcis venus d'Editors Keys et les noms anglais de ceux venus de la liste de 2022 sont des traductions faites par Claude, pas les libellés exacts de l'interface. À vérifier en passant Resolve dans l'autre langue.</div>
+    `},
+    {title: "Les dix à apprendre en premier · The ten to learn first", html: `<p>Avec ces dix raccourcis, on couvre l'essentiel d'un montage simple.</p><table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Lecture / pause<span class="en">Play / Pause</span></td><td class="key">Espace</td><td class="key">Espace</td></tr><tr><td>Lecture arrière, stop, lecture avant<span class="en">Play reverse, Stop, Play forward</span></td><td class="key">J / K / L</td><td class="key">J / K / L</td></tr><tr><td>Point d&#x27;entrée / de sortie<span class="en">Mark In / Mark Out</span></td><td class="key">I / O</td><td class="key">I / O</td></tr><tr><td>Couper à la tête de lecture<span class="en">Split clip at playhead (Blade)</span></td><td class="key">⌘B</td><td class="key">Ctrl B</td></tr><tr><td>Supprimer avec décalage<span class="en">Ripple Delete</span></td><td class="key">⇧⌫</td><td class="key">Maj Retour arrière</td></tr><tr><td>Magnétisme activé / désactivé<span class="en">Snapping on / off</span></td><td class="key">N</td><td class="key">N</td></tr><tr><td>Zoom pour voir toute la timeline<span class="en">Zoom to fit timeline</span></td><td class="key">⇧Z</td><td class="key">Maj Z</td></tr><tr><td>Insertion / écrasement / remplacement<span class="en">Insert / Overwrite / Replace</span></td><td class="key">F9 / F10 / F11</td><td class="key">F9 / F10 / F11</td></tr><tr><td>Aller à la page Montage<span class="en">Go to Edit page</span></td><td class="key">⇧4</td><td class="key">Maj 4</td></tr><tr><td>Ajouter un nœud en série (Couleur)<span class="en">Add serial node (Color)</span></td><td class="key">⌥S</td><td class="key">Alt S</td></tr></table>`},
+    {title: "Changer de page · Switching pages", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Gestionnaire de projets<span class="en">Project Manager</span></td><td class="key">⇧1</td><td class="key">Maj 1</td></tr><tr><td>Page Média<span class="en">Media page</span></td><td class="key">⇧2</td><td class="key">Maj 2</td></tr><tr><td>Page Cut<span class="en">Cut page</span></td><td class="key">⇧3</td><td class="key">Maj 3</td></tr><tr><td>Page Montage<span class="en">Edit page</span></td><td class="key">⇧4</td><td class="key">Maj 4</td></tr><tr><td>Page Fusion<span class="en">Fusion page</span></td><td class="key">⇧5</td><td class="key">Maj 5</td></tr><tr><td>Page Couleur<span class="en">Color page</span></td><td class="key">⇧6</td><td class="key">Maj 6</td></tr><tr><td>Page Fairlight<span class="en">Fairlight page</span></td><td class="key">⇧7</td><td class="key">Maj 7</td></tr><tr><td>Page Export<span class="en">Deliver page</span></td><td class="key">⇧8</td><td class="key">Maj 8</td></tr><tr><td>Paramètres du projet<span class="en">Project Settings</span></td><td class="key">⇧9</td><td class="key">Maj 9</td></tr></table>`},
+    {title: "Général · General", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Enregistrer le projet<span class="en">Save Project</span></td><td class="key">⌘S</td><td class="key">Ctrl S</td></tr><tr><td>Importer des médias<span class="en">Import Media</span></td><td class="key">⌘I</td><td class="key">Ctrl I</td></tr><tr><td>Annuler<span class="en">Undo</span></td><td class="key">⌘Z</td><td class="key">Ctrl Z</td></tr><tr><td>Rétablir<span class="en">Redo</span></td><td class="key">⌘⇧Z</td><td class="key">Ctrl Maj Z</td></tr><tr><td>Nouvelle timeline<span class="en">New Timeline</span></td><td class="key">⌘N</td><td class="key">Ctrl N</td></tr><tr><td>Nouveau chutier<span class="en">New Bin</span></td><td class="key">⌘⇧N</td><td class="key">Ctrl Maj N</td></tr><tr><td>Exporter le projet (.drp)<span class="en">Export Project (.drp)</span></td><td class="key">⌘E</td><td class="key">Ctrl E</td></tr><tr><td>Préférences<span class="en">Preferences</span></td><td class="key">⌘,</td><td class="key">Ctrl ,</td></tr><tr><td>Personnaliser le clavier<span class="en">Keyboard Customization</span></td><td class="key">⌘⌥K</td><td class="key">Ctrl Alt K</td></tr><tr><td>Viewer en plein écran<span class="en">Cinema Viewer (full screen)</span></td><td class="key">⌘F</td><td class="key">Ctrl F</td></tr><tr><td>Quitter Resolve<span class="en">Quit DaVinci Resolve</span></td><td class="key">⌘Q</td><td class="key">Ctrl Q</td></tr><tr><td>Enregistrer le projet sous<span class="en">Save Project As</span></td><td class="key">⌘⇧S</td><td class="key">Ctrl Maj S</td></tr></table>`},
+    {title: "Lecture · Playback", html: `<p>Mêmes touches sur Mac et Windows.</p><table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Lecture / pause<span class="en">Play / Pause</span></td><td class="key">Espace</td><td class="key">Espace</td></tr><tr><td>Lecture arrière<span class="en">Play reverse</span></td><td class="key">J</td><td class="key">J</td></tr><tr><td>Stop<span class="en">Stop</span></td><td class="key">K</td><td class="key">K</td></tr><tr><td>Lecture avant<span class="en">Play forward</span></td><td class="key">L</td><td class="key">L</td></tr><tr><td>Retour rapide / avance rapide<span class="en">Fast reverse / Fast forward</span></td><td class="key">⇧J / ⇧L</td><td class="key">Maj J Maj L</td></tr><tr><td>Lire autour du point d&#x27;entrée / de sortie<span class="en">Play around In / Play around Out</span></td><td class="key">⌥Espace / ⇧Espace</td><td class="key">Alt Espace Maj Espace</td></tr><tr><td>Lire autour de l&#x27;image courante<span class="en">Play around current frame</span></td><td class="key">/</td><td class="key">/</td></tr><tr><td>Image précédente / suivante<span class="en">Previous frame / Next frame</span></td><td class="key">← / →</td><td class="key">← / →</td></tr><tr><td>Une seconde en arrière / en avant<span class="en">One second back / forward</span></td><td class="key">⇧← / ⇧→</td><td class="key">Maj ← Maj →</td></tr><tr><td>Plan ou point de montage précédent / suivant<span class="en">Previous / Next edit</span></td><td class="key">↑ / ↓</td><td class="key">↑ / ↓</td></tr><tr><td>Début / fin de la timeline<span class="en">Go to timeline start / end</span></td><td class="key">Début / Fin</td><td class="key">Début / Fin</td></tr><tr><td>Première / dernière image<span class="en">First frame / Last frame</span></td><td class="key">; &#x27;</td><td class="key">; &#x27;</td></tr><tr><td>Ralenti<span class="en">Slow motion playback</span></td><td class="key">⇧K</td><td class="key">Maj K</td></tr><tr><td>Image clé suivante<span class="en">Next keyframe</span></td><td class="key">]</td><td class="key">]</td></tr><tr><td>Espace vide suivant<span class="en">Next gap</span></td><td class="key">⌘⌥&#x27;</td><td class="key">Ctrl Alt &#x27;</td></tr><tr><td>Décrémenter / incrémenter le timecode<span class="en">Decrement / Increment timecode</span></td><td class="key">- / +</td><td class="key">- / +</td></tr></table>`},
+    {title: "Points d'entrée, marqueurs, drapeaux · In/Out points, markers, flags", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Point d&#x27;entrée / point de sortie<span class="en">Mark In / Mark Out</span></td><td class="key">I / O</td><td class="key">I / O</td></tr><tr><td>Marquer le plan<span class="en">Mark Clip</span></td><td class="key">X</td><td class="key">X</td></tr><tr><td>Effacer l&#x27;entrée / la sortie<span class="en">Clear In / Clear Out</span></td><td class="key">⌥I / ⌥O</td><td class="key">Alt I Alt O</td></tr><tr><td>Aller à l&#x27;entrée / à la sortie<span class="en">Go to In / Go to Out</span></td><td class="key">⇧I / ⇧O</td><td class="key">Maj I Maj O</td></tr><tr><td>Ajouter un marqueur<span class="en">Add Marker</span></td><td class="key">M</td><td class="key">M</td></tr><tr><td>Modifier le marqueur<span class="en">Modify Marker</span></td><td class="key">⇧M</td><td class="key">Maj M</td></tr><tr><td>Supprimer le marqueur<span class="en">Delete Marker</span></td><td class="key">⌥M</td><td class="key">Alt M</td></tr><tr><td>Marqueur précédent / suivant<span class="en">Previous / Next marker</span></td><td class="key">⇧↑ / ⇧↓</td><td class="key">Maj ↑ Maj ↓</td></tr><tr><td>Ajouter un drapeau<span class="en">Add Flag</span></td><td class="key">G</td><td class="key">G</td></tr><tr><td>Supprimer les points d&#x27;entrée et de sortie<span class="en">Clear In and Out</span></td><td class="key">⌥X</td><td class="key">Alt X</td></tr><tr><td>Marquer la sélection<span class="en">Mark Selection</span></td><td class="key">⇧A</td><td class="key">Maj A</td></tr><tr><td>Point d&#x27;entrée audio / de sortie audio<span class="en">Mark audio In / Out</span></td><td class="key">⌘⌥I / ⌘⌥O</td><td class="key">Ctrl Alt I / Ctrl Alt O</td></tr><tr><td>Point d&#x27;entrée vidéo / de sortie vidéo<span class="en">Mark video In / Out</span></td><td class="key">⌥⇧I / ⌥⇧O</td><td class="key">Alt Maj I / Alt Maj O</td></tr><tr><td>Effacer l&#x27;entrée et la sortie audio<span class="en">Clear audio In and Out</span></td><td class="key">⌘⌥X</td><td class="key">Ctrl Alt X</td></tr><tr><td>Effacer l&#x27;entrée et la sortie vidéo<span class="en">Clear video In and Out</span></td><td class="key">⌥⇧X</td><td class="key">Alt Maj X</td></tr><tr><td>Ajouter et modifier un marqueur<span class="en">Add and Modify Marker</span></td><td class="key">⌘M</td><td class="key">Ctrl M</td></tr><tr><td>Créer un sous-clip<span class="en">Create Subclip</span></td><td class="key">⌥B</td><td class="key">Alt B</td></tr><tr><td>Ajouter une image clé<span class="en">Add keyframe</span></td><td class="key">⌘[</td><td class="key">Ctrl [</td></tr><tr><td>Ajouter une image clé fixe<span class="en">Add static keyframe</span></td><td class="key">⌘]</td><td class="key">Ctrl ]</td></tr><tr><td>Supprimer l&#x27;image clé<span class="en">Delete keyframe</span></td><td class="key">⌥]</td><td class="key">Alt ]</td></tr></table>`},
+    {title: "Modes et outils (page Montage) · Modes and tools (Edit page)", html: `<p>Sur la page Couleur, certaines de ces touches font autre chose.</p><table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Mode sélection<span class="en">Selection Mode</span></td><td class="key">A</td><td class="key">A</td></tr><tr><td>Mode trim<span class="en">Trim Edit Mode</span></td><td class="key">T</td><td class="key">T</td></tr><tr><td>Trim dynamique<span class="en">Dynamic Trim Mode</span></td><td class="key">W</td><td class="key">W</td></tr><tr><td>Lame<span class="en">Blade Edit Mode</span></td><td class="key">B</td><td class="key">B</td></tr><tr><td>Sélectionner le point de montage le plus proche<span class="en">Select nearest edit point</span></td><td class="key">V</td><td class="key">V</td></tr><tr><td>Mode slip / slide<span class="en">Slip / Slide mode</span></td><td class="key">S</td><td class="key">S</td></tr><tr><td>Type de point de montage<span class="en">Edit point type</span></td><td class="key">U</td><td class="key">U</td></tr><tr><td>Magnétisme activé / désactivé<span class="en">Snapping on / off</span></td><td class="key">N</td><td class="key">N</td></tr><tr><td>Activer / désactiver le plan<span class="en">Enable / Disable clip</span></td><td class="key">D</td><td class="key">D</td></tr><tr><td>Match frame (retrouver l&#x27;image source)<span class="en">Match Frame</span></td><td class="key">F</td><td class="key">F</td></tr><tr><td>Viewer source / viewer timeline<span class="en">Source / Timeline viewer</span></td><td class="key">Q</td><td class="key">Q</td></tr><tr><td>Zoom pour voir toute la timeline<span class="en">Zoom to fit timeline</span></td><td class="key">⇧Z</td><td class="key">Maj Z</td></tr><tr><td>Mode sélection de plage<span class="en">Range Selection Mode</span></td><td class="key">R</td><td class="key">R</td></tr><tr><td>Déplacer la coupe à la tête de lecture<span class="en">Extend Edit</span></td><td class="key">E</td><td class="key">E</td></tr><tr><td>Sélectionner la coupe audio la plus proche<span class="en">Select nearest audio edit point</span></td><td class="key">⇧E</td><td class="key">Maj E</td></tr><tr><td>Sélectionner la coupe vidéo la plus proche<span class="en">Select nearest video edit point</span></td><td class="key">⌥E</td><td class="key">Alt E</td></tr><tr><td>Sélectionner le plan ou l&#x27;espace vide le plus proche<span class="en">Select nearest clip / gap</span></td><td class="key">⇧V</td><td class="key">Maj V</td></tr><tr><td>Scrub audio activé / désactivé<span class="en">Audio Scrubbing on / off</span></td><td class="key">⇧S</td><td class="key">Maj S</td></tr><tr><td>Sélection liée<span class="en">Linked Selection</span></td><td class="key">⌘⇧L</td><td class="key">Ctrl Maj L</td></tr><tr><td>Intervertir les viewers source et timeline<span class="en">Swap source and timeline viewers</span></td><td class="key">⌘Page ↑</td><td class="key">Ctrl Page préc.</td></tr></table>`},
+    {title: "Montage · Editing", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Insertion<span class="en">Insert</span></td><td class="key">F9</td><td class="key">F9</td></tr><tr><td>Écrasement<span class="en">Overwrite</span></td><td class="key">F10</td><td class="key">F10</td></tr><tr><td>Remplacement<span class="en">Replace</span></td><td class="key">F11</td><td class="key">F11</td></tr><tr><td>Placer au-dessus<span class="en">Place on Top</span></td><td class="key">F12</td><td class="key">F12</td></tr><tr><td>Écrasement avec décalage (ripple)<span class="en">Ripple Overwrite</span></td><td class="key">⇧F10</td><td class="key">Maj F10</td></tr><tr><td>Ajuster à la durée (fit to fill)<span class="en">Fit to Fill</span></td><td class="key">⇧F11</td><td class="key">Maj F11</td></tr><tr><td>Ajouter à la fin de la timeline<span class="en">Append at End of Timeline</span></td><td class="key">⇧F12</td><td class="key">Maj F12</td></tr><tr><td>Couper à la tête de lecture<span class="en">Split clip at playhead (Blade)</span></td><td class="key">⌘B</td><td class="key">Ctrl B</td></tr><tr><td>Scinder / joindre des plans<span class="en">Split clip / Join clips</span></td><td class="key">⌘\\ / ⌥\\</td><td class="key">Ctrl \\ Alt \\</td></tr><tr><td>Supprimer avec décalage (ripple delete)<span class="en">Ripple Delete</span></td><td class="key">⇧⌫</td><td class="key">Maj Retour arrière</td></tr><tr><td>Trim du début / de la fin<span class="en">Trim Start / Trim End</span></td><td class="key">⇧[ / ⇧]</td><td class="key">Maj [ Maj ]</td></tr><tr><td>Décaler d&#x27;une image à gauche / à droite<span class="en">Nudge one frame left / right</span></td><td class="key">, / .</td><td class="key">, / .</td></tr><tr><td>Décaler de plusieurs images<span class="en">Nudge multiple frames left / right</span></td><td class="key">⇧, / ⇧.</td><td class="key">Maj , Maj .</td></tr><tr><td>Ajouter une transition<span class="en">Add Transition</span></td><td class="key">⌘T</td><td class="key">Ctrl T</td></tr><tr><td>Transition vidéo seule / audio seule<span class="en">Add video only / audio only transition</span></td><td class="key">⌥T / ⇧T</td><td class="key">Alt T Maj T</td></tr><tr><td>Contrôles de vitesse (retime)<span class="en">Retime Controls</span></td><td class="key">⌘R</td><td class="key">Ctrl R</td></tr><tr><td>Arrêt sur image<span class="en">Freeze Frame</span></td><td class="key">⇧R</td><td class="key">Maj R</td></tr><tr><td>Alterner vidéo + audio / vidéo / audio<span class="en">Toggle V+A / V / A</span></td><td class="key">⌥U</td><td class="key">Alt U</td></tr><tr><td>Lecture en boucle<span class="en">Loop playback</span></td><td class="key">⌘/</td><td class="key">Ctrl /</td></tr><tr><td>Copier / couper / coller<span class="en">Copy / Cut / Paste</span></td><td class="key">⌘C / ⌘X / ⌘V</td><td class="key">Ctrl C / Ctrl X / Ctrl V</td></tr><tr><td>Couper avec décalage (ripple)<span class="en">Ripple Cut</span></td><td class="key">⌘⇧X</td><td class="key">Ctrl Maj X</td></tr><tr><td>Coller en insertion<span class="en">Paste Insert</span></td><td class="key">⌘⇧V</td><td class="key">Ctrl Maj V</td></tr><tr><td>Coller les attributs<span class="en">Paste Attributes</span></td><td class="key">⌥V</td><td class="key">Alt V</td></tr><tr><td>Coller les valeurs<span class="en">Paste Value</span></td><td class="key">⌥⇧V</td><td class="key">Alt Maj V</td></tr><tr><td>Supprimer la sélection<span class="en">Delete selected</span></td><td class="key">⌫</td><td class="key">Retour arrière</td></tr><tr><td>Tout sélectionner / tout désélectionner<span class="en">Select All / Deselect All</span></td><td class="key">⌘A / ⌘⇧A</td><td class="key">Ctrl A / Ctrl Maj A</td></tr><tr><td>Sélectionner le plan au-dessus / en dessous<span class="en">Select clip above / below</span></td><td class="key">⌘↑ / ⌘↓</td><td class="key">Ctrl ↑ / Ctrl ↓</td></tr><tr><td>Sélectionner le plan précédent / suivant<span class="en">Select previous / next clip</span></td><td class="key">⌘← / ⌘→</td><td class="key">Ctrl ← / Ctrl →</td></tr><tr><td>Échanger avec le plan de droite / de gauche<span class="en">Swap clips right / left</span></td><td class="key">⌘⇧. / ⌘⇧,</td><td class="key">Ctrl Maj . / Ctrl Maj ,</td></tr><tr><td>Activer la timeline après le montage<span class="en">Activate timeline after edit</span></td><td class="key">⌥⇧Q</td><td class="key">Alt Maj Q</td></tr><tr><td>Point d&#x27;entrée / de sortie à la tête de lecture (ripple)<span class="en">Ripple start / end to playhead</span></td><td class="key">⌘⇧[ / ⌘⇧]</td><td class="key">Ctrl Maj [ / Ctrl Maj ]</td></tr><tr><td>Ouverture / fermeture en fondu jusqu&#x27;à la tête de lecture<span class="en">Fade in / Fade out to playhead</span></td><td class="key">⌥⇧D / ⌥⇧G</td><td class="key">Alt Maj D / Alt Maj G</td></tr><tr><td>Coulisser l&#x27;audio d&#x27;une image à gauche / à droite<span class="en">Slip audio one frame left / right</span></td><td class="key">⌥, / ⌥.</td><td class="key">Alt , / Alt .</td></tr><tr><td>Coulisser l&#x27;audio d&#x27;une sous-image à gauche / à droite<span class="en">Slip audio one subframe left / right</span></td><td class="key">⌥← / ⌥→</td><td class="key">Alt ← / Alt →</td></tr><tr><td>Œil opposé d&#x27;une image à gauche / à droite (3D stéréo)<span class="en">Move opposite eye one frame left / right (stereo 3D)</span></td><td class="key">⌘⌥, / ⌘⌥.</td><td class="key">Ctrl Alt , / Ctrl Alt .</td></tr><tr><td>Lier les plans<span class="en">Link Clips</span></td><td class="key">⌘⌥L</td><td class="key">Ctrl Alt L</td></tr><tr><td>Changer la durée du plan<span class="en">Change Clip Duration</span></td><td class="key">⌘D</td><td class="key">Ctrl D</td></tr><tr><td>Modifier la vitesse du plan<span class="en">Change Clip Speed</span></td><td class="key">R</td><td class="key">R</td></tr><tr><td>Réinitialiser la variation de vitesse<span class="en">Reset Retime Controls</span></td><td class="key">⌘⌥R</td><td class="key">Ctrl Alt R</td></tr><tr><td>Afficher l&#x27;éditeur de courbes<span class="en">Show curve editor</span></td><td class="key">⇧C</td><td class="key">Maj C</td></tr><tr><td>Afficher l&#x27;éditeur d&#x27;images clés<span class="en">Show keyframe editor</span></td><td class="key">⌘⇧C</td><td class="key">Ctrl Maj C</td></tr><tr><td>Rechercher le plan dans la bibliothèque de médias<span class="en">Find in Media Pool</span></td><td class="key">⌥F</td><td class="key">Alt F</td></tr><tr><td>Niveau audio +1 dB / −1 dB<span class="en">Audio level +1 dB / −1 dB</span></td><td class="key">⌘⌥= / ⌘⌥-</td><td class="key">Ctrl Alt = / Ctrl Alt -</td></tr><tr><td>Niveau audio +3 dB / −3 dB<span class="en">Audio level +3 dB / −3 dB</span></td><td class="key">⌥⇧= / ⌥⇧-</td><td class="key">Alt Maj = / Alt Maj -</td></tr></table>`},
+    {title: "Page Couleur : nœuds · Color page: nodes", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Nœud en série<span class="en">Add Serial Node</span></td><td class="key">⌥S</td><td class="key">Alt S</td></tr><tr><td>Nœud en série avec fenêtre linéaire<span class="en">Add Serial Node + Linear Window</span></td><td class="key">⌥Q</td><td class="key">Alt Q</td></tr><tr><td>Nœud parallèle<span class="en">Add Parallel Node</span></td><td class="key">⌥P</td><td class="key">Alt P</td></tr><tr><td>Nœud de couche<span class="en">Add Layer Node</span></td><td class="key">⌥L</td><td class="key">Alt L</td></tr><tr><td>Ajouter un nœud à la fin<span class="en">Append Node</span></td><td class="key">⌥K</td><td class="key">Alt K</td></tr><tr><td>Nœuds séparateur / combineur<span class="en">Add Splitter / Combiner Nodes</span></td><td class="key">⌥Y</td><td class="key">Alt Y</td></tr><tr><td>Désactiver / activer le nœud sélectionné<span class="en">Enable / Disable selected node</span></td><td class="key">⌘D</td><td class="key">Ctrl D</td></tr><tr><td>Désactiver / activer tous les nœuds<span class="en">Enable / Disable all nodes</span></td><td class="key">⌥D</td><td class="key">Alt D</td></tr><tr><td>Ignorer tout l&#x27;étalonnage (bypass)<span class="en">Bypass all grades</span></td><td class="key">⇧D</td><td class="key">Maj D</td></tr><tr><td>Capturer une image (galerie)<span class="en">Grab Still</span></td><td class="key">⌘⌥G</td><td class="key">Ctrl Alt G</td></tr><tr><td>Ajouter une version<span class="en">Add grade version</span></td><td class="key">⌘Y</td><td class="key">Ctrl Y</td></tr><tr><td>Highlight : voir la zone qualifiée<span class="en">Highlight (qualified area)</span></td><td class="key">⇧H</td><td class="key">Maj H</td></tr><tr><td>Scopes vidéo<span class="en">Video Scopes</span></td><td class="key">⌘⇧W</td><td class="key">Ctrl Maj W</td></tr><tr><td>Réinitialiser l&#x27;étalonnage et les nœuds<span class="en">Reset grades and nodes</span></td><td class="key">⌘Début</td><td class="key">Ctrl Début</td></tr><tr><td>Nœud en série avec fenêtre circulaire<span class="en">Add Serial Node + Circular Window</span></td><td class="key">⌥C</td><td class="key">Alt C</td></tr><tr><td>Nœud en série avec fenêtre polygonale<span class="en">Add Serial Node + Polygon Window</span></td><td class="key">⌥G</td><td class="key">Alt G</td></tr><tr><td>Nœud avec PowerCurve<span class="en">Add Serial Node + PowerCurve Window</span></td><td class="key">⌥B</td><td class="key">Alt B</td></tr><tr><td>Nœud avant le nœud sélectionné<span class="en">Add Serial Node Before Current</span></td><td class="key">⇧S</td><td class="key">Maj S</td></tr><tr><td>Nœud extérieur (inversé)<span class="en">Add Outside Node</span></td><td class="key">⌥O</td><td class="key">Alt O</td></tr><tr><td>Extraire le nœud sélectionné<span class="en">Extract selected node</span></td><td class="key">E</td><td class="key">E</td></tr><tr><td>Nœud précédent / suivant<span class="en">Previous / Next node</span></td><td class="key">⌥⇧; / ⌥⇧&#x27;</td><td class="key">Alt Maj ; / Alt Maj &#x27;</td></tr><tr><td>Réinitialiser le nœud sélectionné<span class="en">Reset selected node</span></td><td class="key">⇧Début</td><td class="key">Maj Début</td></tr><tr><td>Réinitialiser l&#x27;étalonnage en gardant les nœuds<span class="en">Reset grades and keep nodes</span></td><td class="key">⌘⇧Début</td><td class="key">Ctrl Maj Début</td></tr><tr><td>Appliquer l&#x27;étalonnage du plan précédent<span class="en">Apply grade from one clip prior</span></td><td class="key">⇧=</td><td class="key">Maj =</td></tr><tr><td>Balance automatique<span class="en">Auto Balance</span></td><td class="key">⌥⇧C</td><td class="key">Alt Maj C</td></tr><tr><td>Roues Primaires / roues Log<span class="en">Primaries / Log wheels</span></td><td class="key">⌥Z</td><td class="key">Alt Z</td></tr></table>`},
+    {title: "Page Couleur : pavé numérique · Color page: numeric keypad", html: `<p>Corrections rapides au pavé numérique. Mêmes touches sur Mac et Windows.</p><table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Plus / moins de rouge<span class="en">Red + / −</span></td><td class="key">7 / 4</td><td class="key">7 / 4</td></tr><tr><td>Plus / moins de vert<span class="en">Green + / −</span></td><td class="key">8 / 5</td><td class="key">8 / 5</td></tr><tr><td>Plus / moins de bleu<span class="en">Blue + / −</span></td><td class="key">9 / 6</td><td class="key">9 / 6</td></tr><tr><td>Plus / moins de cyan<span class="en">Cyan + / −</span></td><td class="key">1 / –</td><td class="key">1 / –</td></tr><tr><td>Plus / moins de magenta<span class="en">Magenta + / −</span></td><td class="key">2 / 0</td><td class="key">2 / 0</td></tr><tr><td>Plus / moins de jaune<span class="en">Yellow + / −</span></td><td class="key">3 / .</td><td class="key">3 / .</td></tr><tr><td>Plus / moins de master<span class="en">Master + / −</span></td><td class="key">+ / Entrée</td><td class="key">+ / Entrée</td></tr><tr><td>Lumière de tirage au quart : même touches avec Ctrl<span class="en">Printer lights, quarter step: same keys with Ctrl</span></td><td class="key">⌘Pavé num.</td><td class="key">Ctrl Pavé num.</td></tr><tr><td>Activer / désactiver les raccourcis lumière de tirage<span class="en">Printer light keys on / off</span></td><td class="key">⌘⌥&#96;</td><td class="key">Ctrl Alt &#96;</td></tr></table>`},
+    {title: "Pistes de la timeline · Timeline tracks", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Activer / désactiver la piste vidéo V1 à V8<span class="en">Enable / Disable video track V1 to V8</span></td><td class="key">⌘⇧1…8</td><td class="key">Ctrl Maj 1…8</td></tr><tr><td>Activer / désactiver toutes les pistes vidéo<span class="en">Enable / Disable all video tracks</span></td><td class="key">⌘⇧9</td><td class="key">Ctrl Maj 9</td></tr><tr><td>Piste de destination vidéo V1 à V8<span class="en">Video destination track V1 to V8</span></td><td class="key">⌥1…8</td><td class="key">Alt 1…8</td></tr><tr><td>Piste de destination audio A1 à A8<span class="en">Audio destination track A1 to A8</span></td><td class="key">⌘⌥1…8</td><td class="key">Ctrl Alt 1…8</td></tr><tr><td>Piste de destination vidéo vers le haut / le bas<span class="en">Move video destination up / down</span></td><td class="key">⌘⇧↑ / ⌘⇧↓</td><td class="key">Ctrl Maj ↑ / Ctrl Maj ↓</td></tr><tr><td>Piste de destination audio vers le haut / le bas<span class="en">Move audio destination up / down</span></td><td class="key">⌘⌥↑ / ⌘⌥↓</td><td class="key">Ctrl Alt ↑ / Ctrl Alt ↓</td></tr><tr><td>Sélection automatique de la piste vidéo V1 à V8<span class="en">Auto track selector, video V1 to V8</span></td><td class="key">⌥F1…F8</td><td class="key">Alt F1…F8</td></tr><tr><td>Sélection automatique de la piste audio A1 à A8<span class="en">Auto track selector, audio A1 to A8</span></td><td class="key">⌘⌥F1…F8</td><td class="key">Ctrl Alt F1…F8</td></tr><tr><td>Sélection automatique de toutes les pistes vidéo / audio<span class="en">Auto track selector, all video / all audio</span></td><td class="key">⌥F9 / ⌘⌥F9</td><td class="key">Alt F9 / Ctrl Alt F9</td></tr><tr><td>Verrouiller la piste vidéo V1 à V8<span class="en">Lock video track V1 to V8</span></td><td class="key">⌥⇧1…8</td><td class="key">Alt Maj 1…8</td></tr><tr><td>Verrouiller la piste audio A1 à A8<span class="en">Lock audio track A1 to A8</span></td><td class="key">⌥⇧F1…F8</td><td class="key">Alt Maj F1…F8</td></tr><tr><td>Verrouiller toutes les pistes vidéo / audio<span class="en">Lock all video / all audio tracks</span></td><td class="key">⌥⇧9 / ⌥⇧F9</td><td class="key">Alt Maj 9 / Alt Maj F9</td></tr><tr><td>Sélectionner les plans suivants, sur cette piste / sur toutes<span class="en">Select clips forward, this track / all tracks</span></td><td class="key">Y / ⌥Y</td><td class="key">Y / Alt Y</td></tr><tr><td>Sélectionner les plans précédents, sur cette piste / sur toutes<span class="en">Select clips backward, this track / all tracks</span></td><td class="key">⌘Y / ⌘⌥Y</td><td class="key">Ctrl Y / Ctrl Alt Y</td></tr></table><p><i>D'après la liste de 2022.</i></p>`},
+    {title: "Multicaméra · Multicam", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Couper vers l&#x27;angle 1 à 9<span class="en">Cut to angle 1 to 9</span></td><td class="key">1…9</td><td class="key">1…9</td></tr><tr><td>Passer à l&#x27;angle 1 à 9 (sans couper)<span class="en">Switch to angle 1 to 9</span></td><td class="key">⌥1…9</td><td class="key">Alt 1…9</td></tr></table><p><i>D'après la liste de 2022.</i></p>`},
+    {title: "Affichage et viewers · View and viewers", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Zoomer / dézoomer<span class="en">Zoom in / Zoom out</span></td><td class="key">⌘= / ⌘-</td><td class="key">Ctrl = / Ctrl -</td></tr><tr><td>Zoomer le viewer pour l&#x27;ajuster<span class="en">Zoom viewer to fit</span></td><td class="key">Z</td><td class="key">Z</td></tr><tr><td>Rétablir la taille originale<span class="en">Reset zoom (original size)</span></td><td class="key">⌥⇧Z</td><td class="key">Alt Maj Z</td></tr><tr><td>Affichage cinéma (viewer plein écran)<span class="en">Cinema Viewer</span></td><td class="key">⌘F / P</td><td class="key">Ctrl F / P</td></tr><tr><td>Viewer plein écran<span class="en">Viewer full screen</span></td><td class="key">⇧F</td><td class="key">Maj F</td></tr><tr><td>Affichage simplifié du viewer<span class="en">Enhanced viewer</span></td><td class="key">⌥F</td><td class="key">Alt F</td></tr><tr><td>Lightbox<span class="en">Lightbox</span></td><td class="key">⌘⇧F</td><td class="key">Ctrl Maj F</td></tr><tr><td>Plan source / bande source<span class="en">Source clip / Source tape</span></td><td class="key">⇧Q</td><td class="key">Maj Q</td></tr><tr><td>Afficher le volet de référence (wipe)<span class="en">Show reference wipe</span></td><td class="key">⌘W</td><td class="key">Ctrl W</td></tr><tr><td>Inverser le volet<span class="en">Invert wipe</span></td><td class="key">⌥W</td><td class="key">Alt W</td></tr><tr><td>Repositionner la référence<span class="en">Reposition wipe</span></td><td class="key">⌥⇧R</td><td class="key">Alt Maj R</td></tr><tr><td>Écran partagé (split screen)<span class="en">Split screen</span></td><td class="key">⌘⌥W</td><td class="key">Ctrl Alt W</td></tr><tr><td>Capturer comme image de référence<span class="en">Grab still</span></td><td class="key">⌘⌥G</td><td class="key">Ctrl Alt G</td></tr><tr><td>Image de référence précédente / suivante<span class="en">Previous / Next still</span></td><td class="key">⌘⌥B / ⌘⌥N</td><td class="key">Ctrl Alt B / Ctrl Alt N</td></tr><tr><td>Lire l&#x27;image de référence<span class="en">Play still</span></td><td class="key">⌘⌥F</td><td class="key">Ctrl Alt F</td></tr><tr><td>Passer le volet timeline à l&#x27;image précédente / suivante<span class="en">Timeline wipe previous / next</span></td><td class="key">⌘⌥← / ⌘⌥→</td><td class="key">Ctrl Alt ← / Ctrl Alt →</td></tr><tr><td>Canaux du viewer : RVB<span class="en">Viewer channels: RGB</span></td><td class="key">⌘⇧0</td><td class="key">Ctrl Maj 0</td></tr><tr><td>Masque : couleurs (highlight)<span class="en">Highlight</span></td><td class="key">⇧H</td><td class="key">Maj H</td></tr><tr><td>Masque : couche alpha<span class="en">Highlight alpha</span></td><td class="key">⌥⇧H</td><td class="key">Alt Maj H</td></tr><tr><td>Masque : masques et corrections<span class="en">Highlight mattes</span></td><td class="key">⌘⇧H</td><td class="key">Ctrl Maj H</td></tr><tr><td>Option du viewer activée / désactivée<span class="en">Viewer option on / off</span></td><td class="key">⇧&#96;</td><td class="key">Maj &#96;</td></tr></table><p><i>D'après la liste de 2022.</i></p>`},
+    {title: "Panneaux de l'espace de travail · Workspace panels", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Bibliothèque de médias<span class="en">Media Pool</span></td><td class="key">⌘1</td><td class="key">Ctrl 1</td></tr><tr><td>Plans<span class="en">Clips</span></td><td class="key">⌘2</td><td class="key">Ctrl 2</td></tr><tr><td>Viewer source<span class="en">Source viewer</span></td><td class="key">⌘3</td><td class="key">Ctrl 3</td></tr><tr><td>Timeline<span class="en">Timeline</span></td><td class="key">⌘4</td><td class="key">Ctrl 4</td></tr><tr><td>Viewer timeline<span class="en">Timeline viewer</span></td><td class="key">⌘5</td><td class="key">Ctrl 5</td></tr><tr><td>Effets<span class="en">Effects</span></td><td class="key">⌘6</td><td class="key">Ctrl 6</td></tr><tr><td>Index de la timeline<span class="en">Edit Index</span></td><td class="key">⌘7</td><td class="key">Ctrl 7</td></tr><tr><td>Inspecteur<span class="en">Inspector</span></td><td class="key">⌘9</td><td class="key">Ctrl 9</td></tr></table><p><i>D'après la liste de 2022.</i></p>`},
+    {title: "Page Couleur : versions, mémoires, tracker · Color page: versions, memories, tracker", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Version d&#x27;étalonnage par défaut / précédente / suivante<span class="en">Default / Previous / Next grade version</span></td><td class="key">⌘U / ⌘B / ⌘N</td><td class="key">Ctrl U / Ctrl B / Ctrl N</td></tr><tr><td>Enregistrer dans la mémoire A à H<span class="en">Save memory A to H</span></td><td class="key">⌥1…8</td><td class="key">Alt 1…8</td></tr><tr><td>Mémoire originale<span class="en">Original memory</span></td><td class="key">⌥⇧O</td><td class="key">Alt Maj O</td></tr><tr><td>Visualiser la mémoire<span class="en">Preview memory</span></td><td class="key">⌥⇧P</td><td class="key">Alt Maj P</td></tr><tr><td>Tracker vers l&#x27;avant / vers l&#x27;arrière<span class="en">Track forward / Track reverse</span></td><td class="key">⌘T / ⌥T</td><td class="key">Ctrl T / Alt T</td></tr><tr><td>Tracker une image en avant / en arrière<span class="en">Track one frame forward / reverse</span></td><td class="key">⌥→ / ⌥←</td><td class="key">Alt → / Alt ←</td></tr><tr><td>Arrêter le tracker<span class="en">Stop tracking</span></td><td class="key">⌘⌥T</td><td class="key">Ctrl Alt T</td></tr><tr><td>Étalonnage en réseau<span class="en">Remote grading</span></td><td class="key">⌘G</td><td class="key">Ctrl G</td></tr><tr><td>Resolve Live activé<span class="en">Resolve Live on</span></td><td class="key">⌘R</td><td class="key">Ctrl R</td></tr><tr><td>Resolve Live : arrêt sur image / capture<span class="en">Resolve Live: freeze / snapshot</span></td><td class="key">⌘⇧R / ⌘⌥R</td><td class="key">Ctrl Maj R / Ctrl Alt R</td></tr></table><p><i>D'après la liste de 2022.</i></p>`},
+    {title: "Scanner Cintel · Cintel scanner", html: `<table class="kb"><tr><th>Action</th><th>Mac</th><th>Windows</th></tr><tr><td>Faire coulisser la pellicule vers l&#x27;arrière / l&#x27;avant<span class="en">Film jog reverse / forward</span></td><td class="key">⌘← / ⌘→</td><td class="key">Ctrl ← / Ctrl →</td></tr><tr><td>Perforation précédente / suivante<span class="en">Previous / Next perforation</span></td><td class="key">⌘J / ⌘L</td><td class="key">Ctrl J / Ctrl L</td></tr></table><p><i>D'après la liste de 2022.</i></p>`}
+  ],
+  couleur: [
+    {title: "Corrections linéaires et non linéaires", html: `
+      <p>En étalonnage, il y a deux grandes familles de corrections. Les distinguer explique pourquoi l'ordre des nœuds compte parfois, et parfois pas du tout.</p>
+      <h4>Les corrections linéaires</h4>
+      <p>Elles appliquent la même opération simple à toutes les valeurs de l'image : <b>multiplier</b> par un nombre (un gain) ou <b>ajouter</b> un nombre (un offset). Elles ne déforment pas la courbe de l'image : elles la déplacent ou l'étirent uniformément.</p>
+      <ul>
+        <li><b>En lumière linéaire</b>, ce sont des multiplications. L'exposition : +1 diaph, c'est tout multiplier par 2. La balance des blancs : un gain différent par canal (un peu plus de rouge, un peu moins de bleu).</li>
+        <li><b>En log</b> (DaVinci Intermediate, S-Log3…), ce sont des additions : l'offset. Monter l'offset en log revient à changer l'exposition.</li>
+      </ul>
+      <p><b>Conséquence : l'ordre ne compte pas.</b> Multiplier par 2 puis par 3 donne le même résultat que multiplier par 3 puis par 2. On peut donc régler l'exposition avant ou après la balance des blancs : le résultat est identique, tant qu'aucune correction non linéaire ne se glisse entre les deux.</p>
+      <h4>Les corrections non linéaires</h4>
+      <p>Elles traitent les valeurs <b>différemment selon leur niveau</b> : elles déforment la courbe de l'image.</p>
+      <ul>
+        <li>Le contraste (on écarte les valeurs autour d'un point pivot), les courbes, le gamma, les roues Lift / Gamma / Gain.</li>
+        <li>L'écrêtage : tout ce qui dépasse le blanc (ou passe sous le noir) est coupé, et l'information est perdue.</li>
+        <li>Une LUT de look, une émulation de pellicule, une conversion de sortie avec tone mapping.</li>
+      </ul>
+      <p><b>Conséquence : l'ordre compte.</b> Monter l'exposition puis appliquer un contraste ne donne pas le même résultat que l'inverse, car le contraste pivote autour d'un point fixe et l'image n'arrive pas au même endroit par rapport à ce pivot. Et un écrêtage est définitif : ce qui a été coupé ne revient pas plus loin dans l'arbre.</p>
+      <table>
+        <tr><th></th><th>Linéaire</th><th>Non linéaire</th></tr>
+        <tr><td>Opération</td><td>Multiplier (gain) ou ajouter (offset), pareil pour toutes les valeurs</td><td>Agit différemment selon le niveau de la valeur</td></tr>
+        <tr><td>Exemples</td><td>Exposition, balance des blancs, offset en log</td><td>Contraste, courbes, gamma, Lift / Gamma / Gain, LUT, écrêtage</td></tr>
+        <tr><td>Ordre des nœuds</td><td>Indifférent entre elles</td><td>Change le résultat</td></tr>
+      </table>
+      <div class="rule"><b>La règle pratique :</b> d'abord les corrections linéaires (balance des blancs, exposition), pour mettre l'image « à plat » et poser le gris 18 % au bon endroit. Ensuite seulement les corrections non linéaires : contraste, courbes, look, émulation de pellicule, conversion de sortie.</div>
+    `},
+    {title: "Pourquoi étalonner dans un grand espace colorimétrique", html: `
+      <p>On filme souvent en log, on étalonne dans un grand espace (DaVinci Wide Gamut), et on revient à la fin en Rec.709, l'espace des télés et du web. Pourquoi ne pas convertir tout de suite en Rec.709, puisqu'on y arrive de toute façon ?</p>
+      <h4>L'idée centrale : ce qui est coupé est perdu</h4>
+      <p>Une caméra en log enregistre plus que ce que le Rec.709 peut afficher : des hautes lumières bien au-dessus du blanc et des couleurs plus saturées. Convertir tout de suite en Rec.709, c'est couper tout ce qui dépasse, définitivement. Dans un grand espace, cette information reste disponible pendant tout l'étalonnage. On ne la « range » dans le Rec.709 qu'à la toute fin, une fois les choix faits.</p>
+      <h4>L'image du pot de sel</h4>
+      <p>La recette dit « deux pincées de sel ». On prend deux pincées… et on jette le pot. À la fin, on goûte : il en manque un tout petit peu. Trop tard, il n'y a plus de sel. Convertir directement en Rec.709, c'est jeter le pot. Travailler dans un grand espace, c'est garder le paquet de sel sur le plan de travail jusqu'au dressage, au cas où.</p>
+      <h4>D'autres images</h4>
+      <ul>
+        <li><b>La cuisine</b> : on ne prépare pas le repas dans l'assiette. On travaille sur un grand plan de travail, et on dresse dans l'assiette à la fin. L'assiette, c'est le Rec.709.</li>
+        <li><b>La photo RAW et la photo JPEG</b> : on rattrape un ciel trop clair sur un RAW, pas sur un JPEG. C'est le même principe en vidéo.</li>
+        <li><b>Le son</b> : on mixe avec de la marge pour qu'un pic ne sature pas, et on ne cale le niveau final qu'au mastering.</li>
+      </ul>
+      <h4>La démonstration</h4>
+      <p>Un plan filmé en log avec une fenêtre ou un ciel très clairs :</p>
+      <ul>
+        <li>Converti directement en Rec.709, puis exposition baissée : le ciel devient un gris plat, il n'y a plus rien dedans.</li>
+        <li>Même réglage dans un grand espace : en baissant l'exposition, les nuages et les détails réapparaissent.</li>
+      </ul>
+      <p>Même chose avec une couleur très saturée (néon, vêtement rouge vif) : en Rec.709 direct elle devient une tache uniforme, en grand espace elle garde ses nuances.</p>
+      <h4>Les autres avantages</h4>
+      <ul>
+        <li><b>Les outils réagissent mieux</b> : exposition, balance des blancs et contraste se comportent de façon plus proche de la lumière réelle.</li>
+        <li><b>Toutes les caméras parlent la même langue</b> : un Sony, un téléphone et une GoPro passent dans le même espace, et les mêmes réglages ont le même effet.</li>
+        <li><b>La sortie est plus douce</b> : la conversion finale comprime les hautes lumières en douceur au lieu de les couper net.</li>
+        <li><b>On garde le choix de la diffusion</b> : le même étalonnage peut ressortir en Rec.709 ou, plus tard, en HDR.</li>
+      </ul>
+      <div class="rule"><b>La nuance :</b> si les images ont été filmées directement en Rec.709 (téléphone en mode normal, caméra sans log), il n'y a rien au-delà du Rec.709 à préserver. Le grand espace apporte alors beaucoup moins. Le bénéfice est réel surtout avec des images log ou RAW.</div>
+    `},
+    {title: "Le log ne cache rien : il range", html: `
+      <p>On entend souvent que le log « contient des données cachées » qu'on « récupère » à l'étalonnage. C'est trompeur : rien n'est caché. Le log <b>range</b> l'information autrement, alors que le Rec.709 en <b>coupe</b> une partie.</p>
+      <h4>Le problème à résoudre</h4>
+      <p>Un fichier vidéo stocke chaque pixel sur une échelle qui va de 0 (noir) à 1 (le maximum). Une scène réelle, elle, peut aller d'ombres très profondes à des reflets des dizaines de fois plus lumineux qu'un mur blanc. Toute la question est : comment faire entrer cette scène dans l'échelle de 0 à 1 ?</p>
+      <h4>Deux façons de remplir la même échelle</h4>
+      <ul>
+        <li><b>Le Rec.709</b> donne beaucoup de place aux tons moyens et aux ombres, pour une image directement belle à l'écran. Mais il atteint le maximum (1) environ 2,5 diaphs au-dessus du gris 18 %. Tout ce qui est plus lumineux reçoit <b>la même valeur 1</b> : un ciel, un nuage et le soleil deviennent identiques. C'est ça, « couper ».</li>
+        <li><b>Le log</b> resserre chaque diaph un peu plus, et place le blanc plus bas sur l'échelle. Il lui reste ainsi de la place au-dessus pour les hautes lumières. En S-Log3 (Sony), le maximum n'est atteint qu'environ 7,7 diaphs au-dessus du gris. Un ciel, un nuage et un reflet gardent <b>des valeurs différentes</b>.</li>
+      </ul>
+      <p>Valeurs stockées dans le fichier pour un même gris éclairé de plus en plus fort (calculées avec les formules publiées du Rec.709 et du S-Log3) :</p>
+      <table>
+        <tr><th>Luminosité dans la scène</th><th>Rec.709</th><th>S-Log3</th></tr>
+        <tr><td>Gris 18 %</td><td>0,41</td><td>0,41</td></tr>
+        <tr><td>+1 diaph</td><td>0,60</td><td>0,49</td></tr>
+        <tr><td>+2 diaphs</td><td>0,85</td><td>0,56</td></tr>
+        <tr><td>+3 diaphs</td><td>1,00 (coupé)</td><td>0,64</td></tr>
+        <tr><td>+4 diaphs</td><td>1,00 (coupé)</td><td>0,71</td></tr>
+        <tr><td>+5 diaphs</td><td>1,00 (coupé)</td><td>0,79</td></tr>
+        <tr><td>+6 diaphs</td><td>1,00 (coupé)</td><td>0,87</td></tr>
+      </table>
+      <p>Au-delà de 2,5 diaphs, le Rec.709 écrit partout 1,00 : on ne peut plus distinguer +3 de +6, l'information n'existe plus dans le fichier. Le S-Log3 écrit des valeurs toutes différentes : l'information est là, simplement rangée plus bas. À l'étalonnage, on ne « récupère » rien de caché : on <b>dérange</b> ces valeurs pour les replacer où on veut.</p>
+      <h4>Pourquoi le log paraît gris et plat</h4>
+      <p>Parce qu'on le regarde comme s'il était du Rec.709. Le blanc, rangé vers 0,6, s'affiche en gris clair au lieu de blanc, et les noirs, rangés plus haut, s'affichent en gris foncé. L'image n'est pas « mauvaise » : elle est simplement lue avec la mauvaise règle. La conversion (CST, LUT de conversion) applique la bonne règle.</p>
+      <h4>L'image de la valise</h4>
+      <p>Pour faire entrer ses habits dans une valise trop petite, on peut couper les manches qui dépassent : c'est le Rec.709. Ou on peut tout plier serré, dans des sacs sous vide : c'est le log. La valise a l'air pleine d'un bloc informe, mais en arrivant, on déplie et tout est là, manches comprises.</p>
+      <div class="rule"><b>À retenir :</b> le log ne cache pas de données, il les range pour ne pas en couper. Le Rec.709 coupe tout ce qui dépasse le blanc, et ce qui est coupé n'existe plus. Limite réelle : le capteur de la caméra sature lui-même à un certain niveau, qui dépend du modèle. Le log ne peut pas ranger ce que le capteur n'a pas capté.</div>
+    `},
+    {title: "Nœud normal et nœud en linéaire", html: `
+      <p>Dans un projet en DaVinci Wide Gamut / Intermediate, un nœud « normal » travaille sur une image en log. On peut aussi faire travailler un nœud en lumière linéaire : l'image y est convertie en linéaire, les outils s'appliquent, puis elle est reconvertie en log à la sortie du nœud. Les mêmes outils ne se comportent alors pas de la même façon.</p>
+      <h4>Ce qui change : la façon de compter la lumière</h4>
+      <ul>
+        <li><b>En log (nœud normal)</b>, chaque diaph occupe à peu près la même place sur l'échelle des valeurs. C'est proche de notre perception : on voit autant de différence entre les ombres et les tons moyens qu'entre les tons moyens et les hautes lumières.</li>
+        <li><b>En linéaire</b>, les valeurs sont proportionnelles à la quantité réelle de lumière. Deux fois plus de lumière, c'est une valeur deux fois plus grande. Les ombres sont donc tassées près de zéro, et les hautes lumières très étalées (elles peuvent dépasser 1).</li>
+      </ul>
+      <h4>Le nœud en linéaire est fait pour…</h4>
+      <ul>
+        <li><b>L'exposition</b> : le Gain multiplie la lumière, exactement comme ouvrir le diaphragme ou retirer un filtre ND.</li>
+        <li><b>La balance des blancs</b> : un gain par canal, comme si on changeait la couleur de la lumière sur le plateau. La correction reste cohérente des ombres aux hautes lumières.</li>
+        <li><b>Tout ce qui mélange de la lumière</b> : flou, halo, diffusion, incrustation. En linéaire, deux lumières s'additionnent comme dans la réalité, et les hautes lumières « bavent » de façon naturelle.</li>
+      </ul>
+      <h4>Le nœud normal (log) est fait pour…</h4>
+      <ul>
+        <li><b>Le contraste et les courbes</b> : les valeurs étant réparties comme notre perception, une courbe agit de façon équilibrée sur toute l'image.</li>
+        <li><b>Les qualifications et les masques de couleur</b> : la clé est plus facile à régler et plus stable, car les ombres ne sont pas écrasées près de zéro.</li>
+        <li><b>La saturation, les roues, les retouches de teinte</b>.</li>
+        <li><b>L'exposition aussi, avec l'Offset</b> : en log, décaler toute l'image (Offset) revient à changer l'exposition.</li>
+      </ul>
+      <table>
+        <tr><th></th><th>Nœud normal (log)</th><th>Nœud en linéaire</th></tr>
+        <tr><td>Les valeurs suivent…</td><td>Notre perception (un diaph = une place)</td><td>La quantité réelle de lumière</td></tr>
+        <tr><td>Exposition</td><td>Offset</td><td>Gain</td></tr>
+        <tr><td>Idéal pour</td><td>Contraste, courbes, qualifications, saturation</td><td>Exposition, balance des blancs, flou, halo, diffusion</td></tr>
+        <tr><td>À éviter</td><td>Mélanges de lumière réalistes</td><td>Qualifications, courbes de contraste, Lift</td></tr>
+      </table>
+      <h4>Comment faire un nœud en linéaire</h4>
+      <ul>
+        <li><b>Clic droit sur le nœud</b>, puis <b>Gamma</b>, puis <b>Linéaire</b>. C'est tout : Resolve convertit l'image en linéaire à l'entrée du nœud, applique les réglages, puis la reconvertit à la sortie.</li>
+        <li>Astuce : nommer ce nœud (par exemple « Linear ») et l'enregistrer dans la galerie, pour l'avoir prêt à chaque projet.</li>
+      </ul>
+      <p>Autre méthode, plus rare : trois nœuds à la suite, une conversion d'espace (CST) de DaVinci Intermediate vers Linéaire, le nœud de correction, puis la conversion inverse. Utile seulement pour contrôler chaque conversion à la main.</p>
+      <div class="rule"><b>À retenir :</b> le linéaire pour ce qui imite la physique de la lumière (exposition, couleur de la lumière, mélanges, flous) ; le log pour ce qui suit notre perception (contraste, courbes, sélections de couleur).</div>
+    `},
+    {title: "La balance des blancs", html: `
+      <p>Balancer les blancs, c'est rendre neutre ce qui doit l'être dans l'image : un mur blanc, une feuille, du béton, un ciel couvert, une charte grise. Tant qu'une dominante reste, toutes les autres corrections se font sur une image faussée.</p>
+      <h4>Ce que fait une dominante</h4>
+      <p>Une dominante agit comme un léger voile coloré posé sur toute l'image :</p>
+      <ul>
+        <li>les couleurs <b>du même côté</b> que la dominante deviennent un peu plus saturées (avec une dominante orange : peau, jaunes, bois) ;</li>
+        <li>les couleurs <b>opposées</b> sont tirées vers le gris et paraissent ternes (avec une dominante orange : bleus, cyans, verts-bleus).</li>
+      </ul>
+      <p>Au vectorscope, tout le nuage de points est décalé d'un côté du centre. Quand on corrige, le nuage se recentre, chaque couleur retrouve sa vraie saturation, et l'image paraît plus dense : les couleurs se séparent mieux.</p>
+      <h4>Où la corriger</h4>
+      <p>Au début de l'arbre, juste après la conversion d'entrée (CST vers DaVinci Wide Gamut), <b>avant</b> le contraste, la saturation et les looks. Saturer une image mal balancée, c'est saturer aussi sa dominante.</p>
+      <h4>Les outils dans Resolve</h4>
+      <table>
+        <tr><th>Outil</th><th>Où</th><th>Comment</th></tr>
+        <tr><td>Décalage (Offset) des roues primaires</td><td>Nœud normal (log)</td><td>Pousser la boule vers la couleur opposée à la dominante. En log, décaler revient à multiplier la lumière.</td></tr>
+        <tr><td>Gain par canal</td><td>Nœud en linéaire</td><td>Un gain différent sur le rouge, le vert et le bleu : comme changer la couleur de la lumière sur le plateau.</td></tr>
+        <tr><td>Global des roues HDR</td><td>Palette HDR</td><td>Réglages Temp et Tint. Outil « sensible à l'espace » : il se fie à l'espace de la timeline du projet.</td></tr>
+        <tr><td>Adaptation chromatique (Resolve FX)</td><td>Premier nœud de correction</td><td>On indique la lumière du tournage et la lumière visée. Reproduit l'adaptation de l'œil : la méthode la plus juste.</td></tr>
+      </table>
+      <h4>Régler l'Adaptation chromatique</h4>
+      <ul>
+        <li><b>Méthode :</b> Bradford (Linear), la plus courante. Les autres de la liste (CAT02, von Kries…) donnent des résultats très proches.</li>
+        <li><b>Illuminant source :</b> la lumière réelle du tournage, en Kelvin (type d'illuminant : température de la couleur).</li>
+        <li><b>Illuminant cible :</b> la balance réglée sur la caméra, lisible dans les métadonnées du fichier (Catalyst Browse pour les caméras Sony).</li>
+        <li><b>Tons :</b> l'axe vert ↔ magenta, pour une dominante qui ne vient pas de la température. Partir de 0.</li>
+        <li>C'est l'<b>écart</b> entre source et cible qui fait la correction : à valeurs égales, l'image ne change pas.</li>
+      </ul>
+      <h4>L'espace colorimétrique de l'effet</h4>
+      <p>L'effet doit savoir dans quel espace est l'image <b>quand elle arrive dans le nœud</b>.</p>
+      <ul>
+        <li>En <b>DaVinci YRGB</b>, Resolve ne convertit rien tout seul : un fichier Rec.709 reste du Rec.709 tant qu'aucune CST ne le convertit. L'espace de la timeline, dans les réglages du projet, ne fait qu'informer les outils.</li>
+        <li><b>« Utiliser la timeline »</b> reprend ce réglage du projet, pas l'espace du fichier. Avec une CST d'entrée vers DaVinci Wide Gamut sur chaque plan, toutes les images sont en DaVinci Intermediate : « Utiliser la timeline » (timeline du projet en DWG) ou DaVinci Wide Gamut / DaVinci Intermediate réglés à la main reviennent au même.</li>
+        <li><b>En ACES :</b> entre une CST vers ACEScct et la CST de retour, l'image est en ACEScct. Régler l'effet à la main sur <b>ACES AP1</b> et le gamma <b>ACEScct</b>. AP1 est l'espace de travail d'ACES ; AP0, beaucoup plus large, sert à l'archivage et aux échanges, pas à l'étalonnage.</li>
+      </ul>
+      <h4>Contrôler</h4>
+      <ul>
+        <li><b>Vectorscope :</b> un objet neutre doit tomber au centre. Une fenêtre sur l'objet et le zoom du vectorscope aident.</li>
+        <li><b>Neutral Checker</b> (Vaudan Color Suite) : une mire à poser sur l'objet neutre, et deux jauges dans le même sens que les curseurs Temp et Tint de Resolve. Le nœud se place juste après celui qui corrige la balance. Sa carte des neutres montre où l'image tire encore.</li>
+        <li><b>Monitor</b> : l'indicateur de peau dit si la peau dérive vers le magenta ou le vert.</li>
+        <li>Viser un gris moyen ou un blanc non écrêté. Un noir est une mauvaise référence : peu de signal, beaucoup de bruit et de compression, et beaucoup de tissus noirs sont teintés.</li>
+      </ul>
+      <h4>Quelques repères</h4>
+      <ul>
+        <li><b>Température :</b> axe bleu ↔ orange. <b>Teinte :</b> axe vert ↔ magenta.</li>
+        <li>5600 K est la convention « lumière du jour » des caméras, pas la lumière réelle : elle est plus chaude le matin et le soir, plus froide par temps couvert ou à l'ombre (souvent 6500 K et plus). La lumière tungstène tourne autour de 3200 K.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> la balance se règle au début de l'arbre, avant la saturation et les looks, sur un objet que l'on sait neutre. Une lumière volontairement colorée (bougie, coucher de soleil, néon) doit le rester : la neutraliser tue l'ambiance. En éclairage mélangé, tous les neutres ne peuvent pas être justes en même temps : il faut choisir celui qui compte, en général près du visage. ⚠ Point d'attention : les outils de mesure servent surtout à éduquer l'œil. Une fois qu'on a vu plusieurs fois une peau partir vers le magenta, on finit par la repérer sans aide ; les outils restent utiles pour vérifier, surtout en fin de journée.</div>
+    `},
+    {title: "Contraste en RVB ou en luminance seule", html: `
+      <p>Un contraste peut s'appliquer de deux façons : sur chacun des trois canaux (rouge, vert, bleu), ou seulement sur la luminosité. Le gris ne change pas dans les deux cas, mais les couleurs, si.</p>
+      <h4>En RVB (les trois canaux)</h4>
+      <p>La même courbe est appliquée séparément au rouge, au vert et au bleu. Dans une couleur, les trois canaux n'ont pas la même valeur. La courbe les écarte donc encore plus les uns des autres : <b>la couleur devient plus saturée</b> en même temps que l'image devient plus contrastée.</p>
+      <ul>
+        <li>Rendu plus dense et plus « punchy », proche de la pellicule, où contraste et saturation montent ensemble.</li>
+        <li>Les couleurs très claires et très saturées peuvent aussi changer légèrement de teinte, quand un canal arrive au maximum avant les autres.</li>
+      </ul>
+      <h4>En luminance seule</h4>
+      <p>On calcule la luminosité de chaque pixel, on lui applique la courbe, puis on éclaircit ou on assombrit les trois canaux <b>dans la même proportion</b>. Les rapports entre rouge, vert et bleu restent les mêmes : <b>la teinte ne bouge pas, et la saturation reste pratiquement la même</b>.</p>
+      <ul>
+        <li>Seule la luminosité change : utile quand les couleurs sont déjà réglées (peau, équilibre général) et qu'on veut juste plus ou moins de contraste.</li>
+        <li>Rendu plus sobre, adapté au documentaire.</li>
+      </ul>
+      <h4>Un exemple chiffré</h4>
+      <p>Une peau dans l'ombre, contraste multiplié par 1,5 autour du gris 18 % (calcul fait en DaVinci Intermediate, lecture en Rec.709) :</p>
+      <table>
+        <tr><th></th><th>Teinte</th><th>Saturation</th></tr>
+        <tr><td>Image d'origine</td><td>19°</td><td>0,42</td></tr>
+        <tr><td>Contraste en RVB</td><td>19°</td><td>0,58 (nettement plus saturée)</td></tr>
+        <tr><td>Contraste en luminance</td><td>19°</td><td>0,43 (presque inchangée)</td></tr>
+      </table>
+      <h4>Dans Resolve</h4>
+      <p>Dans les courbes personnalisées, les courbes rouge, verte et bleue liées travaillent en RVB ; la courbe Y travaille sur la luminance. Il vaut la peine d'essayer les deux sur le même plan pour sentir la différence.</p>
+      <div class="rule"><b>À retenir :</b> en RVB, le contraste apporte aussi de la saturation (rendu dense, « film »). En luminance seule, il ne touche qu'à la luminosité et laisse les couleurs telles quelles (rendu sobre, couleurs préservées).</div>
+    `},
+    {title: "Sortie en Gamma 2.4 ou en Gamma 2.2", html: `
+      <p>Dans Resolve, passer la conversion de sortie de Gamma 2.4 à Gamma 2.2 <b>assombrit</b> l'image dans le viewer. Pourtant, on recommande le 2.2 pour le web et les téléphones, qu'on regarde souvent dans des lieux éclairés. Ça paraît contradictoire. Ça ne l'est pas : il faut séparer <b>le fichier</b> et <b>l'écran</b>.</p>
+      <h4>Le gamma est un aller-retour</h4>
+      <ul>
+        <li><b>À l'export</b>, la conversion de sortie écrit l'image dans le fichier avec une courbe (l'encodage).</li>
+        <li><b>À l'affichage</b>, l'écran applique la courbe inverse pour retrouver la bonne luminosité (le décodage).</li>
+      </ul>
+      <p>Le gamma choisi dans la conversion de sortie, c'est <b>l'écran pour lequel on prépare le fichier</b>. On prépare le fichier pour que l'aller-retour tombe juste sur cet écran-là.</p>
+      <h4>Pourquoi le 2.2 paraît plus sombre dans Resolve</h4>
+      <p>Un écran en Gamma 2.2 décode de façon moins appuyée qu'un écran en 2.4 : à valeur égale, il montre les tons moyens et les ombres <b>plus clairs</b>. Pour compenser, un fichier préparé pour un écran 2.2 contient des valeurs <b>un peu plus basses</b>. Si on regarde ces valeurs sur un écran (ou un viewer) réglé pour autre chose, elles paraissent plus sombres. Sur l'écran visé, elles reviennent au bon niveau.</p>
+      <p>Le gris 18 %, calculé avec les courbes de gamma pures :</p>
+      <table>
+        <tr><th></th><th>Valeur dans le fichier</th><th>Vu sur un écran 2.2</th><th>Vu sur un écran 2.4</th></tr>
+        <tr><td>Fichier préparé en 2.4</td><td>0,49</td><td>Trop clair (environ +0,2 diaph)</td><td>Juste</td></tr>
+        <tr><td>Fichier préparé en 2.2</td><td>0,46</td><td>Juste</td><td>Trop sombre (environ −0,2 diaph)</td></tr>
+      </table>
+      <h4>Et l'intuition « plus clair en plein jour » ?</h4>
+      <p>Elle est juste, et c'est exactement ce que fait le Gamma 2.2 : <b>c'est l'écran 2.2 qui éclaircit</b>, pas le fichier. Les normes suivent cette logique : le 2.4 est prévu pour un écran de télévision ou d'étalonnage dans une pièce peu éclairée, le 2.2 pour un écran d'ordinateur ou de téléphone dans un environnement plus lumineux. En préparant le fichier en 2.2, on s'assure qu'il ne paraîtra ni délavé ni trop clair sur ces écrans.</p>
+      <h4>Ce qu'il ne faut pas faire</h4>
+      <p>Remonter l'exposition pour « compenser » l'assombrissement vu dans le viewer après le passage en 2.2. On fausserait le résultat : sur un téléphone, l'image paraîtrait trop claire. Le réglage de l'image se fait avant la sortie, en jugeant sur un écran bien réglé, puis on choisit la sortie selon la diffusion.</p>
+      <div class="rule"><b>À retenir :</b> le gamma de sortie ne rend pas l'image plus claire ou plus sombre pour le spectateur : il l'adapte à son écran. 2.4 pour la télé et le cinéma dans le noir, 2.2 pour le web et les téléphones. Ce qu'on voit dans le viewer de Resolve dépend aussi des réglages du viewer et de l'écran de l'ordinateur : il ne faut pas se fier à la seule comparaison avant / après dans le viewer.</div>
+    `},
+    {title: "Exporter pour le web depuis un Mac : la chaîne complète", html: `
+      <p>Objectif : que la vidéo vue sur un téléphone ressemble à ce qu'on a étalonné. Il y a trois maillons : l'écran sur lequel on étalonne, le fichier qu'on exporte, et la façon dont l'appareil du spectateur lit ce fichier.</p>
+      <h4>Le piège propre au Mac</h4>
+      <ul>
+        <li>Les applications de macOS (QuickTime, Safari, Final Cut…) lisent les étiquettes de couleur inscrites dans le fichier vidéo et convertissent l'image en conséquence.</li>
+        <li>Un fichier étiqueté « Rec.709 » classique (code 1-1-1) est affiché par le Mac avec un gamma d'environ <b>1,96</b> au lieu de 2.2 ou 2.4 : il apparaît <b>plus clair</b> que sur une télé de référence. C'est le fameux « gamma shift » de QuickTime.</li>
+        <li>Historique : Blackmagic avait ajouté dans Resolve 16.2.2 l'option <b>Rec.709-A</b>, pour que le viewer de Resolve corresponde à QuickTime pour ces fichiers 1-1-1. <b>Dans Resolve 21, cette option n'apparaît plus</b> dans la liste : c'est <b>Rec.709 (Scene)</b> qu'on choisit comme espace de destination du projet sur Mac, avec la préférence « Utiliser les profils couleur de l'écran Mac pour les viewers » activée.</li>
+      </ul>
+      <p>Codes d'étiquette relevés par un utilisateur sur le forum Blackmagic (fichiers exportés par Resolve, non vérifié ici) :</p>
+      <table>
+        <tr><th>Espace choisi dans Resolve</th><th>Étiquette dans le fichier</th></tr>
+        <tr><td>Rec.709 (Scene)</td><td>1-1-1</td></tr>
+        <tr><td>Rec.709 Gamma 2.4</td><td>1-2-1</td></tr>
+        <tr><td>Rec.709 Gamma 2.2</td><td>1-4-1</td></tr>
+        <tr><td>sRGB</td><td>1-13-1</td></tr>
+      </table>
+      <h4>Le réglage validé chez moi (Mac, écran externe Dell U3223QE)</h4>
+      <table>
+        <tr><th>Maillon</th><th>Réglage</th></tr>
+        <tr><td>Écran externe</td><td>Calibré D65, gamma 2.2, <b>120 cd/m²</b> (le défaut du logiciel, 80 cd/m², était trop sombre pour une pièce éclairée). Type de rétroéclairage : PFS phosphore.</td></tr>
+        <tr><td>Projet</td><td>DaVinci YRGB, timeline en DaVinci WG / Intermediate, espace de destination Rec.709 (Scene)</td></tr>
+        <tr><td>Conversion de sortie</td><td>Rec.709, gamma de destination <b>Gamma 2.2</b> pour le web (2.4 pour la télé)</td></tr>
+        <tr><td>Export</td><td>Étiquettes identiques au projet (dans mes tests, changer l'étiquette n'a rien changé dans QuickTime)</td></tr>
+        <tr><td>Exposition</td><td>Placée avec les fausses couleurs (Vaudan Monitor), pas à l'œil seul</td></tr>
+        <tr><td>Vérification</td><td>QuickTime sur le Mac, puis le téléphone (luminosité auto et True Tone coupés). Chez moi, l'iPhone montre la même chose que QuickTime.</td></tr>
+      </table>
+      <p>Ce que mes tests ont montré : une livraison exportée en Gamma 2.4 paraissait trop sombre sur téléphone ; réexportée en Gamma 2.2, elle est environ un demi-diaph plus claire et correspond à ce que je voulais.</p>
+      <h4>Sur PC</h4>
+      <p>Le décalage propre aux applications Apple ne concerne pas la lecture sur Windows. On choisit directement le gamma de sortie selon la diffusion : 2.4 pour la télé, 2.2 pour le web. <i>Pas encore testé chez moi.</i></p>
+      <div class="rule"><b>À retenir :</b> le gamma de la conversion de sortie fabrique le fichier (2.2 pour le web) ; l'écran doit être calibré à une luminosité adaptée à la pièce ; l'exposition se vérifie aux fausses couleurs ; et le dernier mot revient au téléphone. ⚠ Point d'attention : ce réglage est validé sur ma machine et mon écran. Les comportements d'Apple, d'Instagram et de Resolve changent selon les versions : refaire un export test après une mise à jour importante.</div>
+    `},
+    {title: "Calmer les hautes lumières sans voiler l'image", html: `
+      <p>En baissant les hautes lumières (High Soft des courbes, roues HDR Light ou Highlight), l'image peut sembler <b>voilée</b>, comme sous un léger brouillard. Ce voile, c'est une <b>perte de contraste</b>.</p>
+      <h4>Pourquoi l'image se voile</h4>
+      <ul>
+        <li>Calmer le haut de la courbe <b>resserre les valeurs claires</b> : blancs, tons clairs et haut des tons moyens se rapprochent. Moins d'écart entre eux, donc moins de relief.</li>
+        <li>Si les noirs sont déjà un peu décollés (comme avec une émulation de copie film), l'écart entre le bas et le haut de l'image diminue encore.</li>
+        <li>Une image moins contrastée <b>paraît aussi moins saturée</b>, même si les couleurs n'ont pas bougé : l'impression de voile se renforce.</li>
+      </ul>
+      <h4>Calmer les blancs sans voiler</h4>
+      <ul>
+        <li>N'agir que sur <b>le tout haut</b> de la courbe (les vraies hautes lumières), pas sur la partie moyenne-haute.</li>
+        <li>Compenser par une touche de contraste <b>avant</b> l'émulation de pellicule.</li>
+        <li>Ou baisser légèrement l'<b>exposition avant la LUT</b> de pellicule : l'image glisse le long de sa courbe, sans en casser la forme.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> voile = contraste perdu dans les valeurs claires. ⚠ Point d'attention : un léger voile peut aussi être un choix de look ; ce n'est un défaut que s'il n'est pas voulu.</div>
+    `},
+    {title: "Kodak 2383 : ce qu'on voit aux scopes", html: `
+      <p>Test fait sur un plan réel, avec Film Print (Kodak 2383 D65) et References (rampe et bande grise) placé après l'exposition et la balance. Lecture à la forme d'onde RVB, avec et sans la LUT. <i>Valeurs relevées sur des photos d'écran : approximatives, à quelques points près.</i></p>
+      <h4>Ce que fait la pellicule</h4>
+      <ul>
+        <li><b>Plus de contraste</b> : la rampe garde une forme en S plus marquée. Le bas reste plus longtemps près de 0 (pied long, noirs plus denses), le haut monte plus vite et s'arrondit en arrivant au blanc (épaule).</li>
+        <li><b>Les gris ne sont plus neutres</b> : sans la LUT, la rampe et la bande grise sont une seule ligne blanche. Avec la LUT, elles se séparent en trois lignes rouge, verte et bleue.</li>
+        <li><b>Tons moyens plus froids</b> : sur la bande grise, le bleu passe au-dessus du rouge. Le gris prend une teinte bleu-cyan.</li>
+        <li><b>Ombres froides</b> : dans les ombres de l'image, le vert domine et le rouge colle au fond (vers le vert-cyan).</li>
+        <li><b>Hautes lumières un peu plus chaudes</b> : dans les blancs, le rouge et le vert passent légèrement au-dessus du bleu.</li>
+        <li><b>L'image s'étale</b> : les hautes lumières montent, les ombres descendent.</li>
+        <li><b>Les noirs restent denses mais décollés</b> : en bas de la rampe, la courbe ne descend pas jusqu'à 0, elle reste légèrement au-dessus. Le noir garde de la matière sans être bouché : c'est une part du côté « cinéma » (le noir d'une copie film n'est jamais un noir absolu).</li>
+      </ul>
+      <h4>Lire une dominante : les couleurs opposées</h4>
+      <p>Sur la roue des couleurs, chaque couleur a son opposée. <b>Baisser une couleur pousse vers son opposée</b> :</p>
+      <ul>
+        <li><b>rouge ↔ cyan</b> (le cyan, c'est vert + bleu : on le confond facilement avec le vert) ;</li>
+        <li><b>vert ↔ magenta</b> ;</li>
+        <li><b>bleu ↔ jaune</b>.</li>
+      </ul>
+      <svg viewBox="0 0 520 230" role="img" aria-label="Roue des couleurs : moins de rouge pousse vers le cyan, plus de bleu pousse vers le bleu, ensemble vers le bleu-cyan" style="width:100%;max-width:520px;height:auto;display:block;margin:6px 0 10px">
+        <defs><marker id="kfl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A1E26"/></marker></defs>
+        <circle cx="115" cy="115" r="92" fill="none" stroke="#C9CDD3" stroke-width="1.5"/>
+        <circle cx="207" cy="115" r="15" fill="#E2483F"/><text x="207" y="119" font-size="11" text-anchor="middle" fill="#fff">R</text>
+        <circle cx="161" cy="35" r="15" fill="#F2D33A"/><text x="161" y="39" font-size="11" text-anchor="middle" fill="#1A1E26">J</text>
+        <circle cx="69" cy="35" r="15" fill="#3DB24B"/><text x="69" y="39" font-size="11" text-anchor="middle" fill="#fff">V</text>
+        <circle cx="23" cy="115" r="15" fill="#2BB8D6"/><text x="23" y="119" font-size="11" text-anchor="middle" fill="#1A1E26">C</text>
+        <circle cx="69" cy="195" r="15" fill="#2E55D9"/><text x="69" y="199" font-size="11" text-anchor="middle" fill="#fff">B</text>
+        <circle cx="161" cy="195" r="15" fill="#C23FB0"/><text x="161" y="199" font-size="11" text-anchor="middle" fill="#fff">M</text>
+        <line x1="115" y1="115" x2="48" y2="115" stroke="#1A1E26" stroke-width="2" marker-end="url(#kfl)"/>
+        <line x1="115" y1="115" x2="80" y2="175" stroke="#1A1E26" stroke-width="2" marker-end="url(#kfl)"/>
+        <line x1="115" y1="115" x2="58" y2="148" stroke="#2B8FD6" stroke-width="3.5" marker-end="url(#kfl)"/>
+        <circle cx="115" cy="115" r="3" fill="#1A1E26"/>
+        <text x="250" y="80" font-size="13" fill="#1A1E26"><tspan font-weight="700">Moins de rouge</tspan> → vers le cyan</text>
+        <text x="250" y="108" font-size="13" fill="#1A1E26"><tspan font-weight="700">Plus de bleu</tspan> → vers le bleu</text>
+        <text x="250" y="136" font-size="13" fill="#2B8FD6"><tspan font-weight="700">Les deux ensemble</tspan> → bleu-cyan</text>
+        <text x="250" y="164" font-size="12" fill="#5B6472">C'est la teinte froide prise par le gris</text>
+        <text x="250" y="182" font-size="12" fill="#5B6472">avec la Kodak 2383 (bande grise de References).</text>
+      </svg>
+      <h4>L'exposition avant la LUT</h4>
+      <table>
+        <tr><th></th><th>Bande grise</th><th>Hautes lumières de l'image</th></tr>
+        <tr><td>Sans la LUT</td><td>≈ 38, une seule ligne</td><td>≈ 72 à 78</td></tr>
+        <tr><td>Avec la LUT, sans correction</td><td>≈ 43 à 46, en trois lignes</td><td>≈ 88 à 92</td></tr>
+        <tr><td>Avec la LUT et une exposition baissée</td><td>≈ 32 à 37, en trois lignes</td><td>≈ 80 à 88</td></tr>
+      </table>
+      <ul>
+        <li>Changer l'exposition fait glisser l'image <b>le long de la même courbe</b> : la forme de la rampe ne change pas, elle se décale.</li>
+        <li>Les ombres bougent moins que les hautes lumières : le pied de la courbe les tasse.</li>
+        <li>Exposition corrigée <b>avant References</b> (dans le nœud d'exposition) : seule l'image bouge, la bande grise reste fixe. Exposition corrigée <b>dans Film Print</b> : l'image et la bande grise bougent ensemble. Le résultat sur l'image est le même.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> la Kodak 2383 ajoute du contraste (noirs denses, épaule douce), refroidit les ombres et les tons moyens et réchauffe légèrement les hautes lumières. L'exposition avant la LUT choisit où l'image tombe sur la courbe de la pellicule. ⚠ Point d'attention : il n'est pas nécessaire de remettre le gris exactement à son niveau d'origine ; c'est la peau (vers +1 diaph pour une peau claire, à lire avec Monitor) qui dit si l'exposition est juste. Les teintes sont à confirmer au vectorscope, plus précis que la forme d'onde pour la couleur.</div>
+    `},
+    {title: "Trois sorties comparées : CST, JP 2499, OpenDRT", html: `
+      <p>Test fait sur un même plan réel (extérieur, temps couvert), avec la rampe de gris de References placée juste avant la conversion de sortie. Seule la sortie change : CST DaVinci Wide Gamut vers Rec.709 avec mappage de tonalité, émulation de copie JP 2499, ou le DCTL OpenDRT. Valeurs mesurées sur les images exportées, de 0 (noir) à 1 (blanc).</p>
+      <h4>À quoi sert la sortie</h4>
+      <p>L'image de travail contient plus que ce qu'un écran peut afficher : des hautes lumières au-dessus du blanc et des couleurs très saturées. La conversion de sortie « range » tout ça dans l'écran. Chaque sortie le fait à sa façon, et ce choix change déjà le rendu avant tout étalonnage.</p>
+      <h4>Les courbes de la rampe</h4>
+      <svg viewBox="0 0 520 262" role="img" aria-label="Courbes de la rampe de gris après trois sorties : CST, JP 2499 et OpenDRT. OpenDRT ne descend pas sous 0,024 dans les noirs ; les trois courbes ont la même pente dans les tons moyens." style="width:100%;max-width:520px;height:auto;display:block;margin:6px 0 10px"><line x1="60" y1="220" x2="480" y2="220" stroke="#8A919E" stroke-width="0.5" opacity="0.5"/><text x="52" y="224" font-size="11" text-anchor="end" fill="#8A919E">0</text><line x1="60" y1="172" x2="480" y2="172" stroke="#8A919E" stroke-width="0.5" opacity="0.5"/><text x="52" y="176" font-size="11" text-anchor="end" fill="#8A919E">0,25</text><line x1="60" y1="125" x2="480" y2="125" stroke="#8A919E" stroke-width="0.5" opacity="0.5"/><text x="52" y="129" font-size="11" text-anchor="end" fill="#8A919E">0,5</text><line x1="60" y1="78" x2="480" y2="78" stroke="#8A919E" stroke-width="0.5" opacity="0.5"/><text x="52" y="82" font-size="11" text-anchor="end" fill="#8A919E">0,75</text><line x1="60" y1="30" x2="480" y2="30" stroke="#8A919E" stroke-width="0.5" opacity="0.5"/><text x="52" y="34" font-size="11" text-anchor="end" fill="#8A919E">1</text><text x="60" y="238" font-size="11" text-anchor="middle" fill="#8A919E">-8</text><text x="120" y="238" font-size="11" text-anchor="middle" fill="#8A919E">-6</text><text x="180" y="238" font-size="11" text-anchor="middle" fill="#8A919E">-4</text><text x="240" y="238" font-size="11" text-anchor="middle" fill="#8A919E">-2</text><text x="300" y="238" font-size="11" text-anchor="middle" fill="#8A919E">0</text><text x="360" y="238" font-size="11" text-anchor="middle" fill="#8A919E">+2</text><text x="420" y="238" font-size="11" text-anchor="middle" fill="#8A919E">+4</text><text x="480" y="238" font-size="11" text-anchor="middle" fill="#8A919E">+6</text><line x1="300" y1="25" x2="300" y2="220" stroke="#8A919E" stroke-width="0.8" stroke-dasharray="3 3"/><text x="270" y="256" font-size="11" text-anchor="middle" fill="#8A919E">Diaphs autour du gris 18 %</text><polyline points="60,220.0 90,219.2 120,218.5 150,216.2 180,212.6 210,203.7 240,190.9 270,173.8 300,152.2 330,126.1 360,98.6 390,73.9 420,55.3 450,43.5 480,36.7" fill="none" stroke="#2F6CD8" stroke-width="2"/><line x1="400" y1="120" x2="425" y2="120" stroke="#2F6CD8" stroke-width="2"/><text x="432" y="124" font-size="12" fill="#2F6CD8">CST</text><polyline points="60,219.2 90,218.5 120,217.0 150,214.9 180,209.6 210,201.4 240,188.7 270,170.0 300,147.0 330,120.8 360,94.0 390,71.0 420,53.8 450,43.5 480,36.7" fill="none" stroke="#B97C06" stroke-width="2" stroke-dasharray="5 4"/><line x1="400" y1="138" x2="425" y2="138" stroke="#B97C06" stroke-width="2" stroke-dasharray="5 4"/><text x="432" y="142" font-size="12" fill="#B97C06">JP 2499</text><polyline points="60,215.4 90,215.4 120,214.1 150,211.1 180,206.5 210,199.1 240,187.1 270,170.0 300,146.3 330,118.7 360,90.4 390,66.5 420,50.9 450,40.5 480,35.1" fill="none" stroke="#D3302A" stroke-width="2"/><line x1="400" y1="156" x2="425" y2="156" stroke="#D3302A" stroke-width="2"/><text x="432" y="160" font-size="12" fill="#D3302A">OpenDRT</text></svg>
+      <table>
+        <tr><th>Diaphs</th><th>CST</th><th>JP 2499</th><th>OpenDRT</th></tr>
+        <tr><td>−8</td><td>0,000</td><td>0,004</td><td>0,024</td></tr>
+        <tr><td>−4</td><td>0,039</td><td>0,055</td><td>0,071</td></tr>
+        <tr><td>−2</td><td>0,153</td><td>0,165</td><td>0,173</td></tr>
+        <tr><td>0 (gris 18 %)</td><td>0,357</td><td>0,384</td><td>0,388</td></tr>
+        <tr><td>+2</td><td>0,639</td><td>0,663</td><td>0,682</td></tr>
+        <tr><td>+4</td><td>0,867</td><td>0,875</td><td>0,890</td></tr>
+      </table>
+      <h4>Ce que ça montre</h4>
+      <ul>
+        <li><b>CST :</b> le noir descend jusqu'à 0. C'est la sortie la plus dense dans les ombres.</li>
+        <li><b>OpenDRT :</b> le noir ne descend jamais sous 0,024 environ. Les ombres restent décollées, ce qui donne l'impression d'une image plate. Il est aussi un peu moins saturé (environ 6 % de saturation moyenne en moins que la CST sur ce plan).</li>
+        <li><b>Mais pas moins de contraste dans les tons moyens :</b> entre −2 et +2 diaphs, l'écart est presque le même pour les trois sorties (0,49 pour la CST, 0,51 pour OpenDRT). OpenDRT place simplement le gris et les hautes lumières un peu plus haut.</li>
+        <li><b>JP 2499 :</b> entre les deux pour la courbe, mais il change aussi les teintes. Sur ce plan, une affiche magenta-rose passe au rouge, et l'ensemble se réchauffe.</li>
+      </ul>
+      <h4>OpenDRT en deux mots</h4>
+      <p>DCTL libre créé par le spécialiste de la couleur Jed Smith. Il remplace le dernier nœud de l'arbre (la conversion de sortie) et vise un rendu neutre, avec une arrivée douce des hautes lumières au blanc. Réglages à vérifier : l'entrée doit correspondre au projet (DaVinci Wide Gamut / Intermediate), et la sortie se choisit dans le préréglage d'affichage : <b>sRGB Display 2.2 Power / Rec.709</b> pour le web, <b>Rec.1886 2.4 Power / Rec.709</b> pour la télé. Le projet évolue souvent : garder la même version du DCTL pendant tout un projet.</p>
+      <div class="rule"><b>À retenir :</b> l'impression d'image plate avec OpenDRT vient des noirs décollés et d'une saturation un peu plus faible, pas d'un manque de contraste dans les tons moyens. On compense avant la sortie, avec un peu de contraste dans les ombres et de saturation. ⚠ Point d'attention : la scène testée est douce (temps couvert) ; sur un plan de nuit avec des néons ou un ciel lumineux, les différences dans les hautes lumières seraient bien plus nettes. La rampe est supposée réglée de −8 à +6 diaphs, le réglage par défaut de References.</div>
+    `},
+    {title: "1984 de Michael Radford : le film qui a relancé le bleach bypass", html: `
+      <p><i>Nineteen Eighty-Four</i> (1984), adapté du roman d'Orwell, réalisé par Michael Radford, image de Roger Deakins. Tourné à Londres et alentour d'avril à juin 1984, l'époque et le lieu imaginés par Orwell.</p>
+      <h4>Pourquoi ce look</h4>
+      <p>Radford et Deakins voulaient tourner en noir et blanc. Virgin Films, qui finançait le film, s'y est opposé. Deakins a trouvé un compromis : garder la couleur, mais la délaver avec un traitement de laboratoire, le bleach bypass. La mise au point a pris plusieurs mois.</p>
+      <p><b>Pourquoi ce refus ?</b> La raison exacte n'est pas documentée. Deakins parle seulement des contraintes de production et de financement. On lit parfois que Virgin craignait un échec commercial avec un film en noir et blanc, mais aucune source fiable ne le confirme.</p>
+      <h4>Ce qu'est le bleach bypass</h4>
+      <ul>
+        <li>Pendant le développement d'un film couleur, un bain de blanchiment retire l'argent de l'émulsion, pour ne laisser que les colorants.</li>
+        <li>En sautant ce bain (ou en le raccourcissant), l'argent reste. Il forme une image noir et blanc posée sur l'image couleur.</li>
+        <li>Résultat : plus de contraste, des noirs denses et des couleurs désaturées.</li>
+      </ul>
+      <h4>Une première</h4>
+      <ul>
+        <li>Selon Deakins, c'était la première fois qu'un film européen ou américain utilisait ce procédé, presque abandonné depuis des décennies.</li>
+        <li>Il a été mis au point avec Paul Collard, chimiste du laboratoire londonien Kays.</li>
+        <li>Le traitement a été fait <b>sur les copies d'exploitation</b>, pas sur le négatif.</li>
+        <li>Le film a fait école : Dick Pope, chef opérateur de la seconde équipe sur 1984, l'a repris pour <i>Naked</i> de Mike Leigh. Darius Khondji l'a ensuite utilisé pour <i>Se7en</i>.</li>
+      </ul>
+      <h4>Attention à la version regardée</h4>
+      <p>Comme l'effet était sur les copies et pas sur le négatif, les anciens transferts vidéo et numériques, faits sans Radford ni Deakins, ne le montrent pas vraiment. Deakins a supervisé la version Criterion, qu'il juge plus fidèle à l'original. Une version aux couleurs « normales » n'est donc pas le film tel qu'il a été projeté.</p>
+      <h4>Dans Resolve</h4>
+      <p>Le bleach bypass s'imite en mélangeant à l'image une version noir et blanc d'elle-même avec un mode de fusion qui renforce le contraste, puis en baissant la saturation. Le DCTL Vaudan Bleach Bypass fait ce travail dans un seul nœud, avec une retenue des hautes lumières et un réglage d'exposition.</p>
+      <div class="rule"><b>À retenir :</b> le look de 1984 vient d'un refus du noir et blanc. Le bleach bypass garde l'argent dans l'image : contraste fort, noirs denses, couleurs éteintes.</div>
+    `},
+    {title: "La halation : le liseré rouge autour des lumières", html: `
+      <p>Sur une image tournée en pellicule, on voit parfois un halo rouge-orangé autour des zones très claires : lampes, fenêtres, reflets, soleil. C'est la halation.</p>
+      <h4>D'où elle vient</h4>
+      <ul>
+        <li>Une pellicule couleur a plusieurs couches sensibles. La lumière les traverse dans l'ordre : bleu, vert, puis rouge.</li>
+        <li>Derrière, au dos du film, une couche noire anti-halo (le « rem-jet » des films cinéma) absorbe la lumière qui a tout traversé.</li>
+        <li>Quand la lumière est très forte, une partie n'est pas absorbée : elle rebondit sur le dos du film ou sur le presseur de la caméra, et revient exposer la couche rouge, un peu à côté de l'endroit d'origine.</li>
+        <li>Résultat : un halo autour des hautes lumières, surtout rouge, puisque c'est la couche rouge, la plus proche du dos, qui est réexposée.</li>
+      </ul>
+      <h4>Ce qu'on voit</h4>
+      <ul>
+        <li>Seulement autour des zones très surexposées, au bord des forts contrastes.</li>
+        <li>Une couleur rouge à orangée, jamais bleue ni verte.</li>
+        <li>Un halo diffus, plus large qu'un simple liseré net.</li>
+      </ul>
+      <p>La couche anti-halo existe justement pour l'éviter : à l'origine, la halation était un défaut. Aujourd'hui on l'ajoute pour évoquer la pellicule, mais à petite dose.</p>
+      <h4>Dans Resolve</h4>
+      <table>
+        <tr><th>Outil</th><th>Ce qu'il fait</th></tr>
+        <tr><td>Film Look Creator (Resolve FX, depuis Resolve 19)</td><td>Effet « tout-en-un » de look pellicule : grain, flou, halation, vignettage… La halation y est un réglage parmi d'autres.</td></tr>
+        <tr><td>Halation (Resolve FX)</td><td>Effet séparé qui ne fait que la halation. Pratique pour la régler seule, dans son propre nœud.</td></tr>
+        <tr><td>À la main, avec des nœuds</td><td>Isoler les hautes lumières (qualificateur en luminance), les flouter largement, ne garder que le rouge, puis les rajouter à l'image.</td></tr>
+      </table>
+      <div class="rule">⚠ <b>Point d'attention :</b> la halation naît au moment de l'exposition du négatif. Il est donc logique de la placer avant l'émulation de copie (Film Print, Kodak 2383) et avant la conversion de sortie. La régler en regardant une vraie source de lumière dans l'image, et la garder discrète : si on la remarque tout de suite, c'est souvent trop.</div>
+      <div class="rule"><b>À retenir :</b> la halation, c'est la lumière forte qui rebondit au dos de la pellicule et réexpose la couche rouge. Elle n'apparaît qu'autour des hautes lumières, en rouge-orangé.</div>
+    `}
+  ]
+};
+const DEFAULT_TODO = ["Créer une mini banque de sons","Créer une mini banque d'images","Préparer les rushs"];
+const KEY = "vaudan-davinci-carnet-v1";
+
+let state = {cards:{}, todo:null};
+try{ const s = JSON.parse(localStorage.getItem(KEY)||"null"); if(s) state = Object.assign(state,s); }catch(e){}
+if(!state.todo) state.todo = DEFAULT_TODO.map(t=>({t,done:false}));
+// l'ancien onglet Kodak est fusionné dans Page Couleur
+if(state.cards && state.cards.kodak){ state.cards.couleur = (state.cards.couleur||[]).concat(state.cards.kodak); delete state.cards.kodak; }
+// tâches ajoutées après coup : ajoutées une seule fois (si supprimées, elles ne reviennent pas)
+const ADD_TODO = ["Faire des tests avec Vaudan Tetra","Faire des tests avec le Film Look Creator : halation et grain","Ajouter du blur dans mon arbre à nœuds"];
+state.addedTodo = state.addedTodo || [];
+ADD_TODO.forEach(t=>{ if(!state.addedTodo.includes(t)){ if(!state.todo.some(x=>x.t===t)) state.todo.push({t,done:false}); state.addedTodo.push(t); } });
+try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+function renderSom(){
+  document.getElementById("som").innerHTML = SECTIONS.map((s,i)=>{
+    const n = s.perso ? state.todo.filter(x=>!x.done).length : (state.cards[s.id]||[]).length + (BUILTIN[s.id]||[]).length;
+    const c = s.perso ? (n? `<span class="count">${n} à faire</span>`:"") : (n? `<span class="count">${n} fiche${n>1?"s":""}</span>`:"");
+    return `<a class="rub${s.perso?" perso":""}" href="#${s.id}"><span class="n">${String(i).padStart(2,"0")}</span><b>${esc(s.t)}${s.perso?'<span class="pill">perso</span>':""}${c}</b><span class="d">${esc(s.d)}</span></a>`;
+  }).join("");
+}
+
+function cardsHTML(id){
+  const list = state.cards[id]||[];
+  const pdf = '<div class="pdfbar"><button class="mini" data-pdf>Imprimer en PDF</button></div>';
+  let lastG = null;
+  const fixed = (BUILTIN[id]||[]).map(c=>{
+    let h = "";
+    if(c.group && c.group!==lastG){ h += `<h3 class="grp">${esc(c.group)}</h3>`; lastG = c.group; }
+    if(c.placeholder) return h + `<div class="card empty">À compléter</div>`;
+    return h + `<details class="card fix"><summary><h3>${esc(c.title)}</h3></summary><div class="inner"><div class="body">${c.html}</div>${pdf}</div></details>`;
+  }).join("");
+  if(!list.length && !fixed) return `<div class="card empty">À compléter</div>`;
+  return fixed + list.map(c=>`<details class="card mine" data-c="${c.id}"><summary><h3>${esc(c.title)}</h3></summary><div class="inner">
+    <div class="free">${esc(c.body)}</div>
+    <div class="pdfbar"><button class="mini" data-pdf>Imprimer en PDF</button><button class="mini" data-act="edit">Modifier</button><button class="mini danger" data-act="del">Supprimer</button></div></div></details>`).join("");
+}
+
+function renderPanel(s){
+  let inner = "";
+  if(s.perso){
+    inner = `<div class="persobar">Onglet pour moi : il n'apparaît pas à l'impression.</div>
+    <div class="card"><h3>À préparer</h3>
+      <ul class="todo">${state.todo.map((x,i)=>`<li class="${x.done?"done":""}"><input type="checkbox" data-i="${i}" ${x.done?"checked":""} aria-label="Fait"><span>${esc(x.t)}</span><button class="x" data-del="${i}" aria-label="Retirer">×</button></li>`).join("")}</ul>
+      <form class="todoadd"><input placeholder="Ajouter une tâche" aria-label="Nouvelle tâche"><button class="btn">Ajouter</button></form>
+    </div>`;
+  }
+  return `<section class="panel${s.perso?" perso":""}" id="p-${s.id}" data-id="${s.id}">
+    <a class="back" href="#">‹ Sommaire</a>
+    <div class="phead"><h2>${esc(s.t)}</h2><p class="lead">${esc(s.d)}</p></div>
+    ${inner}
+    ${s.search?`<div class="kbsearch"><input type="search" data-search placeholder="Rechercher un raccourci (ex. marqueur, marker, ⌘B, nœud)" aria-label="Rechercher un raccourci"></div>`:""}
+    <div class="cards">${cardsHTML(s.id)}</div>
+    <button class="add" data-add><span class="plus">+</span> Ajouter une fiche</button>
+  </section>`;
+}
+
+function renderAll(){
+  document.getElementById("panels").innerHTML = SECTIONS.map(renderPanel).join("");
+  renderSom(); route();
+}
+
+function editor(panel, card){
+  panel.querySelector("form.editor")?.remove();
+  const f = document.createElement("form"); f.className="editor";
+  f.innerHTML = `<label class="f">Titre<input name="t" required value="${card?esc(card.title):""}"></label>
+    <label class="f">Contenu<textarea name="b">${card?esc(card.body):""}</textarea></label>
+    <div class="frow"><button class="btn primary">Enregistrer</button><button type="button" class="btn" data-cancel>Annuler</button></div>`;
+  panel.querySelector("[data-add]").before(f);
+  f.querySelector("input").focus();
+  f.onsubmit = e=>{
+    e.preventDefault();
+    const id = panel.dataset.id, list = state.cards[id] = state.cards[id]||[];
+    const t = f.t.value.trim(), b = f.b.value;
+    if(!t) return;
+    if(card){ card.title=t; card.body=b; } else list.push({id:uid(), title:t, body:b});
+    save(); refresh(panel);
+  };
+  f.querySelector("[data-cancel]").onclick = ()=>f.remove();
+}
+
+function refresh(panel){
+  const s = SECTIONS.find(x=>x.id===panel.dataset.id);
+  const tmp = document.createElement("div"); tmp.innerHTML = renderPanel(s);
+  const np = tmp.firstElementChild; np.classList.add("on");
+  panel.replaceWith(np); renderSom();
+}
+
+document.addEventListener("click", e=>{
+  const panel = e.target.closest(".panel"); if(!panel) return;
+  if(e.target.closest("[data-add]")) return editor(panel);
+  const pb = e.target.closest("[data-pdf]");
+  if(pb) return printOne(pb.closest(".card"), panel);
+  const a = e.target.closest("[data-act]");
+  if(a){
+    const cid = a.closest("[data-c]").dataset.c, list = state.cards[panel.dataset.id];
+    const card = list.find(c=>c.id===cid);
+    if(a.dataset.act==="edit") editor(panel, card);
+    if(a.dataset.act==="del" && confirmDel(a)){ list.splice(list.indexOf(card),1); save(); refresh(panel); }
+  }
+  const x = e.target.closest("[data-del]");
+  if(x){ state.todo.splice(+x.dataset.del,1); save(); refresh(panel); }
+});
+// imprimer une seule fiche
+function printOne(card, panel){
+  document.body.classList.add("printone");
+  card.classList.add("printme"); panel.classList.add("printpanel");
+  const done = ()=>{ document.body.classList.remove("printone"); card.classList.remove("printme"); panel.classList.remove("printpanel"); window.removeEventListener("afterprint", done); };
+  window.addEventListener("afterprint", done);
+  window.print();
+}
+// impression du carnet entier : toutes les fiches ouvertes, puis on remet comme avant
+let wasOpen = [];
+window.addEventListener("beforeprint", ()=>{
+  if(document.body.classList.contains("printone")) return;
+  wasOpen = [...document.querySelectorAll("details.card")].map(d=>d.open);
+  document.querySelectorAll("details.card").forEach(d=>d.open=true);
+});
+window.addEventListener("afterprint", ()=>{
+  if(!wasOpen.length) return;
+  document.querySelectorAll("details.card").forEach((d,i)=>d.open=!!wasOpen[i]); wasOpen=[];
+});
+// recherche dans les raccourcis
+document.addEventListener("input", e=>{
+  const inp = e.target.closest("[data-search]"); if(!inp) return;
+  const q = inp.value.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae");
+  const panel = inp.closest(".panel");
+  panel.querySelectorAll(".cards>details.card").forEach(d=>{
+    const rows = d.querySelectorAll("table.kb tr:not(:first-child)");
+    if(!q){ rows.forEach(r=>r.style.display=""); d.style.display=""; d.open=false; return; }
+    if(!rows.length){ d.style.display="none"; return; }
+    let n=0;
+    rows.forEach(r=>{ const t=r.textContent.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/œ/g,"oe").replace(/æ/g,"ae"); const ok=t.includes(q); r.style.display=ok?"":"none"; if(ok) n++; });
+    d.style.display = n===0?"none":""; d.open = n>0;
+  });
+});
+// suppression en deux temps (pas de boîte de dialogue)
+function confirmDel(btn){
+  if(btn.dataset.arm){ return true; }
+  btn.dataset.arm="1"; btn.textContent="Confirmer ?";
+  setTimeout(()=>{ if(btn.isConnected){ delete btn.dataset.arm; btn.textContent="Supprimer"; } },3000);
+  return false;
+}
+document.addEventListener("change", e=>{
+  if(e.target.matches(".todo input[type=checkbox]")){
+    state.todo[+e.target.dataset.i].done = e.target.checked; save(); refresh(e.target.closest(".panel"));
+  }
+});
+document.addEventListener("submit", e=>{
+  if(e.target.matches(".todoadd")){
+    e.preventDefault(); const v = e.target.querySelector("input").value.trim();
+    if(v){ state.todo.push({t:v,done:false}); save(); refresh(e.target.closest(".panel")); }
+  }
+});
+
+function route(){
+  const id = location.hash.slice(1);
+  const p = id && document.getElementById("p-"+id);
+  document.getElementById("home").classList.toggle("on", !p);
+  document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("on", x===p));
+  document.getElementById("tosom").hidden = !p;
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange", route);
+
+document.getElementById("exp").onclick = ()=>{
+  const b = document.getElementById("exp");
+  navigator.clipboard.writeText(JSON.stringify(state,null,2))
+    .then(()=>{ b.textContent="Copié ✓ — colle-le dans un fichier texte"; })
+    .catch(()=>{ b.textContent="Copie refusée par l'appareil"; })
+    .finally(()=>setTimeout(()=>b.textContent="Copier mes fiches (sauvegarde)",4000));
+};
+document.getElementById("imp").onclick = ()=>document.getElementById("impf").click();
+document.getElementById("impf").onchange = e=>{
+  const f = e.target.files[0]; if(!f) return;
+  f.text().then(t=>{ try{ const s = JSON.parse(t); if(s && s.cards){ state = s; if(!state.todo) state.todo=[]; save(); renderAll(); } }catch(err){} });
+};
+
+renderAll();
+</script>
+</body>
+</html>
