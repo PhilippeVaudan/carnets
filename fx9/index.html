@@ -269,6 +269,27 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
     <p class="src">Mode d'emploi p. 28, 105 et 107.</p>
   </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
 
+  <details class="card"><summary><h3>Mes trois configurations : 709, Log en ISO, Log en Cine EI</h3></summary><div class="body">
+    <p><b>1. Rec.709 / S-Cinetone</b> (image finie)</p>
+    <ol>
+      <li><span class="path">Project › Base Setting › Shooting Mode › SDR</span></li>
+      <li><span class="path">Paint › Gamma › Gamma Category</span> · Original (S-Cinetone), ou STD puis <span class="path">Gamma Select › STD5 R709</span> pour du 709 strict.</li>
+      <li><span class="path">Paint › Matrix › Preset Select</span> · S-Cinetone ou BT.709.</li>
+      <li><span class="path">Shooting › ISO/Gain/EI › Mode › ISO</span> et <span class="path">› Base Sensitivity › Low</span> (ISO 320).</li>
+    </ol>
+    <p><b>2. Log en ISO</b> (proche de l'« ISO flexible » de la FX5 : S-Log3, ISO réglable)</p>
+    <ol>
+      <li><span class="path">Project › Base Setting › Shooting Mode › SDR</span></li>
+      <li><span class="path">Paint › Gamma › Gamma Category › S-Log3</span></li>
+      <li><span class="path">Shooting › ISO/Gain/EI › Mode › ISO</span> · base Low = ISO 800, High = ISO 4000 ; le commutateur L/M/H et la molette changent l'ISO.</li>
+      <li>Image normale dans le viseur : <span class="path">Monitoring › Gamma Display Assist › Setting › On</span> (le LUT de surveillance n'existe qu'en Cine EI).</li>
+    </ol>
+    <p><b>3. Log en Cine EI</b> : voir la fiche « Passer la FX9 en Log ».</p>
+    <p><b>Enregistrer chaque configuration</b> : carte SD dans la fente UTILITY SD/MS, puis <span class="path">Project › All File › Save to Utility SD/MS</span>, une ligne « No File », renommer avec <span class="path">All File › File ID</span> (« 709 », « LOG ISO », « LOG EI »). Pour changer : <span class="path">Project › All File › Load from Utility SD/MS</span> ; la caméra redémarre.</p>
+    <div class="attn"><b>⚠ Point d'attention</b> · En Log en ISO, le menu Paint reste actif et le gain s'ajoute vraiment à l'image : c'est moins « propre » que le Cine EI. Le guide rapide Sony conseille d'ailleurs le Cine EI pour tourner en S-Log3. Je garderais le Log en ISO pour les tournages où il faut pouvoir monter l'ISO vite.</div>
+    <p class="src">Mode d'emploi p. 28, 42, 86, 87, 96, 103, 105, 107, 114 et 131.</p>
+  </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
+
   <details class="card"><summary><h3>Mode HDR (HLG)</h3></summary><div class="body">
     <ul>
       <li><span class="path">Project › Base Setting › Shooting Mode › HDR</span></li>
