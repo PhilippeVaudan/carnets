@@ -702,6 +702,7 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
     <span class="sp"></span>
     <button class="vbtn" type="button" id="vOut" aria-label="Réduire">−</button>
     <button class="vbtn" type="button" id="vIn" aria-label="Agrandir">+</button>
+    <button class="vbtn" type="button" id="vChg" aria-label="Changer de PDF">PDF</button>
   </div>
   <div class="vpage" id="vPage">
     <canvas id="vCanvas" hidden></canvas>
@@ -846,6 +847,7 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
   $('vNext').onclick=function(){cur++;render()};
   $('vIn').onclick=function(){zoom=Math.min(4,zoom*1.4);render()};
   $('vOut').onclick=function(){zoom=Math.max(1,zoom/1.4);render()};
+  $('vChg').onclick=function(){doc=null;$('vFile').value='';ask('Choisis le bon PDF : il remplacera l’ancien sur cet appareil.')};
   $('vFile').onchange=async function(){
     var f=this.files&&this.files[0];if(!f)return;
     try{$('vErr').textContent='Chargement…';await openDoc(f);try{await putPdf(f)}catch(_){ }render()}
