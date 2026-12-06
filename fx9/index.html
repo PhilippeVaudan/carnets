@@ -818,7 +818,7 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
   });
   var $=function(id){return document.getElementById(id)};
   var V=$('viewer'),cv=$('vCanvas'),msg=$('vMsg'),cur=1,zoom=1,doc=null,lib=null,task=null;
-  function idb(){return new Promise(function(res,rej){var r=indexedDB.open('vaudan-fx9-me',1);r.onupgradeneeded=function(){r.result.createObjectStore('files')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+  function idb(){return new Promise(function(res,rej){var r=indexedDB.open('vaudan-fx9-fr',1);r.onupgradeneeded=function(){r.result.createObjectStore('files')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
   function getPdf(){return idb().then(function(db){return new Promise(function(res){var q=db.transaction('files').objectStore('files').get('guide');q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}})}).catch(function(){return null})}
   function putPdf(b){return idb().then(function(db){return new Promise(function(res,rej){var t=db.transaction('files','readwrite');t.objectStore('files').put(b,'guide');t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
   async function loadLib(){
@@ -853,7 +853,7 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
     if(doc){render();return}
     var b=await getPdf();
     if(!b){ask();return}
-    try{$('vNum').textContent='…';await openDoc(b);render()}catch(e){ask('Impossible d’ouvrir le PDF (connexion nécessaire la première fois).')}
+    try{$('vNum').textContent='…';await openDoc(b);if(doc.numPages!==165){doc=null;ask('Ce PDF n’est pas le mode d’emploi français (165 pages). Choisis le bon.');return}render()}catch(e){ask('Impossible d’ouvrir le PDF (connexion nécessaire la première fois).')}
   }
   document.addEventListener('click',function(e){var b=e.target.closest('.pg');if(b){e.preventDefault();show(+b.dataset.p)}});
   $('vClose').onclick=function(){V.hidden=true;document.body.style.overflow=''};
@@ -864,7 +864,7 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
   $('vChg').onclick=function(){doc=null;$('vFile').value='';ask('Choisis le bon PDF : il remplacera l’ancien sur cet appareil.')};
   $('vFile').onchange=async function(){
     var f=this.files&&this.files[0];if(!f)return;
-    try{$('vErr').textContent='Chargement…';await openDoc(f);try{await putPdf(f)}catch(_){ }render()}
+    try{$('vErr').textContent='Chargement…';await openDoc(f);if(doc.numPages!==165){doc=null;$('vFile').value='';ask('Ce n’est pas le mode d’emploi français de la FX9 (il fait 165 pages). Choisis l’autre fichier.');return}try{await putPdf(f)}catch(_){ }render()}
     catch(e){ask('Ce fichier ne s’ouvre pas comme un PDF, ou la connexion manque.')}
   };
   addEventListener('resize',function(){if(!V.hidden)render()});
