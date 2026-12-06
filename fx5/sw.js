@@ -1,5 +1,5 @@
 /* Fonctionnement hors ligne : réseau d'abord, sinon la dernière copie. */
-const CACHE='fx5-v7';
+const CACHE='fx5-v8';
 self.addEventListener('install',e=>self.skipWaiting());
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch',e=>{

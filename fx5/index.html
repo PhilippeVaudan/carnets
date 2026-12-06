@@ -333,6 +333,18 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
     <div class="attn"><b>⚠ Point d'attention</b> · Recadrages et équivalences calculés à partir des tailles du guide, pas donnés par Sony. Comparer avec un vrai 50 mm à 100 % dans DaVinci avant de compter dessus en tournage.</div>
     <p class="src">Guide d'aide p. 82 et 142.</p>
   </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
+
+  <details class="card"><summary><h3>Passer du Log au Rec.709</h3></summary><div class="body">
+    <ol>
+      <li><span class="path">Projet › Réglage de base › Mode prise de v. › Personn.</span></li>
+      <li><span class="path">Projet › Réglage de base › Affichage cible › SDR(BT.709)</span></li>
+      <li>Molette multifonction › Fichier de scène › S-Cinetone, ITU709 ou 709tone.</li>
+    </ol>
+    <p>Retour au Log : Mode prise de v. › ISO flexible (ou Cine EI). Le mode de prise de vue ne peut pas aller sur une touche.</p>
+    <p>En Log, Sensibilité de base est grisée : c'est Base ISO qui la remplace.</p>
+    <div class="attn"><b>⚠ Point d'attention</b> · Le plus rapide : deux fichiers All sur la carte B, un « LOG » et un « 709 », chargés par Projet › Tous les fichiers › Charger à p. du support(B). La caméra redémarre, mais tout change d'un coup.</div>
+    <p class="src">Guide d'aide p. 85, 169, 219 et 370.</p>
+  </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
 </section>
 
 <!-- ===================== 3. MISE AU POINT ===================== -->
@@ -476,7 +488,13 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
   </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
 
   <details class="card"><summary><h3>Exposition automatique (AE)</h3></summary><div class="body">
-    <p>Ne joue que si diaphragme, ISO/gain ou obturation sont en automatique.</p>
+    <p>Ne joue que si diaphragme, ISO/gain ou obturation sont en automatique. Pas d'interrupteur général : chaque réglage s'active à part.</p>
+    <ul>
+      <li><b>Diaphragme</b> : Iris automatique (menu direct de l'iris ou touche). Commutateur de l'objectif sur AUTO s'il y en a un.</li>
+      <li><b>ISO/gain</b> : <span class="path">Prise de vue › Exposition automatiq. › AGC</span>, ou appui long sur la touche ISO/gain.</li>
+      <li><b>Obturation</b> : <span class="path">Prise de vue › Exposition automatiq. › Obturateur automatique</span></li>
+    </ul>
+    <p>AGC et obturation automatique : Custom et ISO flexible seulement, pas en Cine EI.</p>
     <p><span class="path">Prise de vue › Exposition automatiq.</span></p>
     <ul>
       <li><b>Mode</b> : <b>Standard</b> (d'usine) · <b>Contre-j.</b> : éclaircit les ombres d'un sujet éclairé par derrière · <b>Éclair. int.</b> : limite les blancs brûlés d'un sujet éclairé par un spot (pas « éclairage intérieur »).</li>
@@ -484,7 +502,16 @@ textarea.notes{width:100%;min-height:260px;padding:10px 12px;border:1px solid va
       <li><b>Vitesse</b> : rapidité de réaction de l'exposition automatique, de −99 à +99.</li>
       <li><b>AGC</b> et <b>Limite AGC</b> : gain automatique et son maximum.</li>
     </ul>
-    <p class="src">Guide d'aide p. 283.</p>
+    <p class="src">Guide d'aide p. 85, 168 à 170 et 283.</p>
+  </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
+
+  <details class="card"><summary><h3>Gain et blancs pour harmonie</h3></summary><div class="body">
+    <ul>
+      <li><b>Gain pour harmonie</b> (« Shockless Gain ») : <span class="path">Prise de vue › ISO/gain › Gain pour harmonie</span>. Mar : un changement d'ISO ou de gain pendant la prise se fait en fondu, sans saut de luminosité. Arr. (d'usine) : changement immédiat. Pas de réglage de vitesse.</li>
+      <li><b>Blancs pour harmonie</b> : <span class="path">Prise de vue › Régl. balance blancs › Blancs pour harmonie</span>. Vitesse de transition quand on change de mode de balance des blancs : Arr. (immédiat), 1, 2 (d'usine) ou 3 (le plus lent).</li>
+    </ul>
+    <p>Effet discret, surtout visible sur un grand écart d'ISO pendant l'enregistrement.</p>
+    <p class="src">Guide d'aide p. 280 et 286.</p>
   </div><div class="acts"><button class="mini pdf" type="button">Imprimer en PDF</button></div></details>
 </section>
 
