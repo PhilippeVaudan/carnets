@@ -71,8 +71,12 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
   padding:40px clamp(14px,6vw,64px) 60px;font-family:var(--font-script);font-size:clamp(14px,2.2vw,16px);line-height:1.45;min-height:60vh}
 .el{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em;border-radius:2px;position:relative}
 .el:focus{background:var(--accent-bg)}
-.el:focus::after{content:attr(data-label);position:absolute;right:0;top:-1.35em;font:600 10px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--sheet);padding:2px 4px;border-radius:3px;pointer-events:none}
-.el[data-t="trans"]:focus::after{right:auto;left:0}
+.sheetwrap{position:relative}
+.tbadge{position:absolute;right:8px;z-index:5;font:600 11px/1 var(--font-body);letter-spacing:.05em;text-transform:uppercase;color:var(--accent);background:var(--sheet);border:1px solid var(--accent);border-radius:999px;padding:4px 9px}
+.tmenu{position:absolute;right:8px;z-index:6;background:var(--sheet);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:4px;min-width:170px;font-family:var(--font-body)}
+.tmenu button{border:0;background:transparent;text-align:left;padding:8px 10px;border-radius:6px;font-size:15px}
+.tmenu button:hover,.tmenu button.on{background:var(--accent-bg);color:var(--accent)}
+.tmenu small{display:block;color:var(--muted);font-size:12px}
 .el.empty::before{content:attr(data-ph);color:var(--muted);opacity:.55;pointer-events:none;position:absolute;left:0;right:0}
 .el[data-t="scene"]{text-transform:uppercase;font-weight:700;margin-top:1.45em}
 .el[data-t="action"]{margin-top:1.45em}
@@ -118,7 +122,7 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
 <div id="home">
   <div class="bar"><h1>Carnet scénario</h1></div>
   <div class="wrap">
-    <div class="row"><button class="btn primary" id="new">+ Nouveau scénario</button></div>
+    <div class="row"><button class="btn primary" id="new">+ Nouveau scénario</button><button class="btn" id="sample">Ouvrir l'exemple</button></div>
     <div class="list" id="list"></div>
     <details class="help">
       <summary>Comment écrire</summary>
@@ -170,12 +174,14 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
         <li>Les boutons en bas ajoutent une nouvelle ligne du type choisi : Scène, Action, Personnage… Sur une ligne encore vide, ils changent simplement son type.</li>
         <li>Touche <b>Retour</b> (ou Entrée) pour passer à la ligne suivante. Le carnet choisit le type logique : après un nom de personnage vient un dialogue, après un dialogue un autre personnage.</li>
         <li>Retour sur une ligne vide la transforme en Action.</li>
+        <li>Pour changer le type d'une ligne déjà écrite, touche l'étiquette rouge à droite de la ligne (Action ▾, Scène ▾…) et choisis le bon type.</li>
+        <li>La <b>parenthèse</b> se place sous le nom du personnage, avant sa réplique : une indication courte sur la manière de dire (à voix basse), à qui il parle (à Sam), ou un petit geste pendant la réplique (il raccroche).</li>
       </ol>
       <p class="muted">Exemple : écris « INT. CUISINE – NUIT » → Retour → « Léa entre. » (action) → bouton Personnage → « Léa » → Retour → « Salut. » (dialogue).</p>
       <button class="btn" type="button" id="guideok">J'ai compris</button>
     </div>
     <div class="preview" id="preview" aria-label="Aperçu de la mise en page"></div>
-    <div class="sheet" id="sheet"></div>
+    <div class="sheetwrap"><div class="sheet" id="sheet"></div></div>
   </div>
   <div class="tools">
     <div class="sugg" id="sugg"></div>
@@ -321,6 +327,19 @@ function renderList(){
     L.appendChild(b);
   });
 }
+$('sample').addEventListener('click',function(){
+  var B=[['scene','INT. CUISINE – NUIT'],['action','Léa range la vaisselle. Sam entre, une enveloppe à la main. Il hésite.'],
+    ['perso','SAM'],['dial','T\'as reçu ma lettre ?'],
+    ['perso','LÉA'],['paren','(sans se retourner)'],['dial','Quelle lettre ?'],
+    ['action','Sam pose l\'enveloppe sur la table. Léa la regarde enfin.'],
+    ['perso','SAM'],['dial','Celle-là. Je l\'ai retrouvée dans ton sac. Elle n\'est même pas ouverte.'],
+    ['perso','LÉA'],['paren','(à voix basse)'],['dial','Je sais.'],
+    ['trans','CUT.'],
+    ['scene','EXT. RUE – NUIT'],['action','Léa marche vite sous la pluie, l\'enveloppe serrée contre elle.'],
+    ['trans','FONDU AU NOIR.']];
+  var s={id:uid(),title:'Exemple – La lettre',author:'Carnet scénario',contact:'',draft:'Exemple',blocks:B.map(function(b){return {t:b[0],x:b[1]}}),created:Date.now(),updated:Date.now()};
+  st.scripts.push(s);persist();openScript(s.id);
+});
 $('new').addEventListener('click',function(){
   var s={id:uid(),title:'',author:'',contact:'',draft:'',blocks:[{t:'scene',x:''}],created:Date.now(),updated:Date.now()};
   st.scripts.push(s);persist();openScript(s.id,true);
@@ -338,7 +357,7 @@ function makeEl(t,x){
 function setType(el,t){el.dataset.t=t;el.dataset.ph=info(t).ph;el.dataset.label=info(t).label;el.setAttribute('aria-label',info(t).label)}
 function txt(el){var s=el.innerText;if(s==='\n')s='';return s.replace(/ /g,' ')}
 function mark(el){el.classList.toggle('empty',txt(el)==='')}
-function blocksFromDom(){return Array.prototype.map.call(sheet.children,function(el){return {t:el.dataset.t,x:txt(el).replace(/\n+$/,'')}})}
+function blocksFromDom(){return Array.prototype.map.call(sheet.querySelectorAll(':scope > .el'),function(el){return {t:el.dataset.t,x:txt(el).replace(/\n+$/,'')}})}
 
 function openScript(id,fresh){
   cur=st.scripts.find(function(s){return s.id===id});if(!cur)return;
@@ -465,7 +484,31 @@ TYPES.forEach(function(ty){
   });
   $('types').appendChild(b);
 });
+var badge=document.createElement('button');badge.type='button';badge.className='tbadge';badge.hidden=true;
+var tmenu=document.createElement('div');tmenu.className='tmenu';tmenu.hidden=true;
+sheet.parentNode.appendChild(badge);sheet.parentNode.appendChild(tmenu);
+var keepPos=0;
+TYPES.forEach(function(ty){
+  var b=document.createElement('button');b.type='button';b.dataset.t=ty.t;
+  b.innerHTML='<span></span><small></small>';b.firstChild.textContent=ty.label;b.lastChild.textContent=ty.ph;
+  b.addEventListener('mousedown',function(e){e.preventDefault()});
+  b.addEventListener('click',function(){tmenu.hidden=true;if(!last)return;changeType(last,ty.t);focusEl(last,keepPos)});
+  tmenu.appendChild(b);
+});
+badge.addEventListener('mousedown',function(e){e.preventDefault()});
+badge.addEventListener('click',function(){
+  if(!last)return;keepPos=caret(last);
+  tmenu.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.t===last.dataset.t)});
+  tmenu.style.top=(badge.offsetTop+badge.offsetHeight+4)+'px';tmenu.hidden=!tmenu.hidden;
+});
+document.addEventListener('click',function(e){if(!tmenu.hidden&&!tmenu.contains(e.target)&&e.target!==badge)tmenu.hidden=true});
+function placeBadge(el){
+  if(!el||!sheet.contains(el)){badge.hidden=true;return}
+  badge.textContent=info(el.dataset.t).label+' ▾';badge.hidden=false;
+  var top=sheet.offsetTop+el.offsetTop-badge.offsetHeight-2;badge.style.top=Math.max(4,top)+'px';
+}
 function refreshUI(el){
+  placeBadge(el);
   document.querySelectorAll('.tb').forEach(function(b){b.classList.toggle('on',!!el&&b.dataset.t===el.dataset.t)});
   refreshSugg(el);
 }
