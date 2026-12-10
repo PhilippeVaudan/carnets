@@ -71,6 +71,8 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
   padding:40px clamp(14px,6vw,64px) 60px;font-family:var(--font-script);font-size:clamp(14px,2.2vw,16px);line-height:1.45;min-height:60vh}
 .el{outline:none;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.45em;border-radius:2px;position:relative}
 .el:focus{background:var(--accent-bg)}
+.el:focus::after{content:attr(data-label);position:absolute;right:0;top:-1.35em;font:600 10px/1 var(--font-body);letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--sheet);padding:2px 4px;border-radius:3px;pointer-events:none}
+.el[data-t="trans"]:focus::after{right:auto;left:0}
 .el.empty::before{content:attr(data-ph);color:var(--muted);opacity:.55;pointer-events:none;position:absolute;left:0;right:0}
 .el[data-t="scene"]{text-transform:uppercase;font-weight:700;margin-top:1.45em}
 .el[data-t="action"]{margin-top:1.45em}
@@ -96,6 +98,9 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
 @media (max-width:420px){.tb{font-size:11px}.tb small{display:none}}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.guide{background:var(--accent-bg);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.guide ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:3px}
+.guide .btn{align-self:flex-start}
 .confirm{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--accent-bg);border:1px solid var(--accent);border-radius:8px;padding:10px 12px;font-size:15px}
 </style>
 </head>
@@ -113,7 +118,7 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
         <li>Chaque ligne a un type : <b>Scène</b>, <b>Action</b>, <b>Personnage</b>, <b>Parenthèse</b>, <b>Dialogue</b>, <b>Transition</b>. La mise en page suit le type.</li>
         <li><kbd>Entrée</kbd> crée la ligne suivante avec le type logique : après un personnage vient un dialogue, après un dialogue un personnage, après une scène une action.</li>
         <li><kbd>Entrée</kbd> sur une ligne vide la transforme en action.</li>
-        <li><kbd>Tab</kbd> change le type de la ligne (<kbd>Maj</kbd> + <kbd>Tab</kbd> pour revenir). Sur le téléphone, utiliser les boutons en bas.</li>
+        <li>Les boutons en bas ajoutent une ligne du type choisi (ou changent le type d'une ligne vide). Au clavier, <kbd>Tab</kbd> change le type de la ligne en cours.</li>
         <li><kbd>Maj</kbd> + <kbd>Entrée</kbd> va à la ligne sans changer d'élément.</li>
         <li>Une action qui commence par INT. ou EXT. devient une scène. Taper « ( » au début d'un dialogue en fait une parenthèse.</li>
         <li>Les noms déjà utilisés sont proposés au-dessus des boutons.</li>
@@ -149,6 +154,17 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
       <label for="m-draft">Version / date<input id="m-draft" autocomplete="off" placeholder="Version 1 · décembre 2026"></label>
       <label class="full" for="m-contact">Contact (en bas à gauche de la page de titre)<textarea id="m-contact"></textarea></label>
     </form>
+    <div class="guide" id="guide">
+      <b>Comment ça marche</b>
+      <ol>
+        <li>Chaque ligne a un <b>type</b> : son nom s'affiche au-dessus de la ligne où tu écris.</li>
+        <li>Les boutons en bas ajoutent une nouvelle ligne du type choisi : Scène, Action, Personnage… Sur une ligne encore vide, ils changent simplement son type.</li>
+        <li>Touche <b>Retour</b> (ou Entrée) pour passer à la ligne suivante. Le carnet choisit le type logique : après un nom de personnage vient un dialogue, après un dialogue un autre personnage.</li>
+        <li>Retour sur une ligne vide la transforme en Action.</li>
+      </ol>
+      <p class="muted">Exemple : écris « INT. CUISINE – NUIT » → Retour → « Léa entre. » (action) → bouton Personnage → « Léa » → Retour → « Salut. » (dialogue).</p>
+      <button class="btn" type="button" id="guideok">J'ai compris</button>
+    </div>
     <div class="sheet" id="sheet"></div>
   </div>
   <div class="tools">
@@ -309,7 +325,7 @@ function makeEl(t,x){
   setType(el,t);el.textContent=x||'';mark(el);
   return el;
 }
-function setType(el,t){el.dataset.t=t;el.dataset.ph=info(t).ph;el.setAttribute('aria-label',info(t).label)}
+function setType(el,t){el.dataset.t=t;el.dataset.ph=info(t).ph;el.dataset.label=info(t).label;el.setAttribute('aria-label',info(t).label)}
 function txt(el){var s=el.innerText;if(s==='\n')s='';return s.replace(/ /g,' ')}
 function mark(el){el.classList.toggle('empty',txt(el)==='')}
 function blocksFromDom(){return Array.prototype.map.call(sheet.children,function(el){return {t:el.dataset.t,x:txt(el).replace(/\n+$/,'')}})}
@@ -379,14 +395,7 @@ function cycle(el,dir){var i=ORDER.indexOf(el.dataset.t);changeType(el,ORDER[(i+
 
 sheet.addEventListener('keydown',function(e){
   var el=e.target.closest('.el');if(!el||e.isComposing)return;
-  if(e.key==='Enter'&&!e.shiftKey){
-    e.preventDefault();
-    var t=el.dataset.t,full=txt(el),pos=caret(el);
-    if(full.trim()===''&&t!=='action'&&t!=='scene'){changeType(el,'action');return}
-    var before=full.slice(0,pos).replace(/\n$/,''),after=full.slice(pos).replace(/\n$/,'');
-    el.textContent=before;mark(el);
-    var nel=makeEl(NEXT[t]||'action',after);el.after(nel);focusEl(nel,0);refreshUI(nel);save();updCount();return;
-  }
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();doEnter(el);return}
   if(e.key==='Enter'&&e.shiftKey){e.preventDefault();insertText('\n');return}
   if(e.key==='Tab'){e.preventDefault();cycle(el,e.shiftKey?-1:1);return}
   var sel=window.getSelection(),coll=sel.rangeCount&&sel.getRangeAt(0).collapsed;
@@ -402,6 +411,20 @@ sheet.addEventListener('keydown',function(e){
   }
   if(e.key==='ArrowUp'&&coll&&caret(el)===0&&el.previousElementSibling){e.preventDefault();var p=el.previousElementSibling;focusEl(p,txt(p).length);refreshUI(p);return}
   if(e.key==='ArrowDown'&&coll&&atEnd(el)&&el.nextElementSibling){e.preventDefault();var n=el.nextElementSibling;focusEl(n,0);refreshUI(n);return}
+});
+function doEnter(el){
+  var t=el.dataset.t,full=txt(el),pos=caret(el);
+  if(full.trim()===''&&t!=='action'&&t!=='scene'){changeType(el,'action');return}
+  var before=full.slice(0,pos).replace(/\n$/,''),after=full.slice(pos).replace(/\n$/,'');
+  el.textContent=before;mark(el);
+  var nel=makeEl(NEXT[t]||'action',after);el.after(nel);focusEl(nel,0);refreshUI(nel);save();updCount();
+}
+var shiftDown=false;
+document.addEventListener('keydown',function(e){if(e.key==='Shift')shiftDown=true});
+document.addEventListener('keyup',function(e){if(e.key==='Shift')shiftDown=false});
+sheet.addEventListener('beforeinput',function(e){
+  var el=e.target.closest&&e.target.closest('.el');if(!el)return;
+  if(e.inputType==='insertParagraph'||(e.inputType==='insertLineBreak'&&!shiftDown)){e.preventDefault();doEnter(el)}
 });
 sheet.addEventListener('input',function(e){
   var el=e.target.closest('.el');if(!el)return;
@@ -427,7 +450,8 @@ TYPES.forEach(function(ty){
   b.addEventListener('mousedown',function(e){e.preventDefault()});
   b.addEventListener('click',function(){
     var el=last&&sheet.contains(last)?last:sheet.lastElementChild;if(!el)return;
-    var pos=caret(el);changeType(el,ty.t);focusEl(el,pos);
+    if(txt(el).trim()===''){changeType(el,ty.t);focusEl(el,0);return}
+    var nel=makeEl(ty.t,'');el.after(nel);focusEl(nel,0);refreshUI(nel);save();updCount();
   });
   $('types').appendChild(b);
 });
@@ -562,6 +586,12 @@ $('restoref').addEventListener('change',function(){
   };
   rd.readAsText(f);this.value='';
 });
+
+/* ---------- guide ---------- */
+try{if(localStorage.getItem(KEY+'-guide')==='ok')$('guide').hidden=true}catch(e){}
+$('guideok').addEventListener('click',function(){$('guide').hidden=true;try{localStorage.setItem(KEY+'-guide','ok')}catch(e){}});
+$('metabtn').insertAdjacentHTML('afterend','<button class="btn" type="button" id="guidebtn">Mode d\'emploi</button>');
+$('guidebtn').addEventListener('click',function(){$('guide').hidden=!$('guide').hidden});
 
 /* ---------- démarrage ---------- */
 window.addEventListener('pagehide',function(){save(true)});
