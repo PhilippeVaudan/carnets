@@ -98,6 +98,14 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
 @media (max-width:420px){.tb{font-size:11px}.tb small{display:none}}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:8px 14px;border-radius:8px;font-size:14px;z-index:40;opacity:0;transition:opacity .2s;pointer-events:none}
 .toast.on{opacity:1}
+.preview{position:sticky;top:var(--bar-h,56px);z-index:10;height:32vh;min-height:170px;overflow:auto;background:#6F6B63;border-radius:8px;padding:8px;display:flex;flex-direction:column;align-items:center;gap:8px;-webkit-overflow-scrolling:touch}
+.ppage{flex:none;background:#fff;color:#111;font-family:var(--font-script);font-size:var(--pf,7px);line-height:1;width:82.7ch;height:70.2em;padding:6em 0 0 15ch;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.ppage .pn{position:absolute;top:3em;left:15ch;width:60ch;text-align:right}
+.ppage .pt{position:absolute;left:0;right:0;text-align:center}
+.pl{height:1em;white-space:pre;overflow:hidden;width:max-content;max-width:100%}
+.pl.r{width:60ch;text-align:right}
+.pl.cur{background:#F6D9D6;background-clip:content-box}
+.btn[aria-pressed="true"]{background:var(--soft)}
 .guide{background:var(--accent-bg);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;display:flex;flex-direction:column;gap:6px;font-size:15px}
 .guide ol{margin:0;padding-left:1.3em;display:flex;flex-direction:column;gap:3px}
 .guide .btn{align-self:flex-start}
@@ -145,6 +153,7 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
       <button class="btn" id="metabtn">Page de titre</button>
       <button class="btn primary" id="pdf">Imprimer en PDF</button>
       <button class="btn" id="fountain">Exporter (.fountain)</button>
+      <button class="btn" id="prevbtn" aria-pressed="true">Aperçu</button>
       <button class="btn danger" id="del">Supprimer</button>
     </div>
     <div class="confirm" id="delconfirm" hidden><span>Supprimer définitivement ce scénario ?</span><button class="btn danger" id="delyes">Supprimer</button><button class="btn" id="delno">Annuler</button></div>
@@ -165,6 +174,7 @@ kbd{font-family:var(--font-script);font-size:13px;border:1px solid var(--line);b
       <p class="muted">Exemple : écris « INT. CUISINE – NUIT » → Retour → « Léa entre. » (action) → bouton Personnage → « Léa » → Retour → « Salut. » (dialogue).</p>
       <button class="btn" type="button" id="guideok">J'ai compris</button>
     </div>
+    <div class="preview" id="preview" aria-label="Aperçu de la mise en page"></div>
     <div class="sheet" id="sheet"></div>
   </div>
   <div class="tools">
@@ -228,10 +238,10 @@ function prep(b){
   var s=SPEC[b.t]||SPEC.action,x=(b.x||'').replace(/\s+$/,'');
   if(s.up)x=x.toUpperCase();
   if(b.t==='paren'&&x){x=x.trim();if(x[0]!=='(')x='('+x;if(x[x.length-1]!==')')x+=')'}
-  return wrap(x,s.w).map(function(l){return {t:b.t,ind:s.ind,right:!!s.right,s:l}});
+  return wrap(x,s.w).map(function(l){return {t:b.t,ind:s.ind,right:!!s.right,s:l,bi:b.i}});
 }
 function units(blocks){
-  var U=[],i=0,bs=blocks.filter(function(b){return (b.x||'').trim()!==''});
+  var U=[],i=0,bs=blocks.map(function(b,k){return {t:b.t,x:b.x,i:k}}).filter(function(b){return (b.x||'').trim()!==''});
   while(i<bs.length){
     var b=bs[i];
     if(b.t==='perso'){
@@ -337,7 +347,7 @@ function openScript(id,fresh){
   $('m-title').value=cur.title||'';$('m-author').value=cur.author||'';$('m-draft').value=cur.draft||'';$('m-contact').value=cur.contact||'';
   sheet.textContent='';
   (cur.blocks&&cur.blocks.length?cur.blocks:[{t:'scene',x:''}]).forEach(function(b){sheet.appendChild(makeEl(b.t,b.x))});
-  updHead();updCount();
+  updHead();updCount();applyPv();
   window.scrollTo(0,0);
   if(location.hash!=='#'+id)history.replaceState(null,'','#'+id);
   if(fresh)$('m-title').focus();else{var f=sheet.lastElementChild;focusEl(f,txt(f).length)}
@@ -586,6 +596,40 @@ $('restoref').addEventListener('change',function(){
   };
   rd.readAsText(f);this.value='';
 });
+
+/* ---------- aperçu en direct ---------- */
+var PV=$('preview'),pvOn=true,pvT=null;
+try{if(localStorage.getItem(KEY+'-apercu')==='off')pvOn=false}catch(e){}
+function sizes(){
+  var bar=document.querySelector('#editor .bar');if(bar)document.documentElement.style.setProperty('--bar-h',bar.offsetHeight+'px');
+  var w=PV.clientWidth-16;if(w>0)PV.style.setProperty('--pf',Math.min(13,w/(82.7*0.6))+'px');
+}
+function renderPreview(){
+  if(!cur||!pvOn)return;
+  sizes();
+  var blocks=blocksFromDom(),pages=paginate(blocks),ci=last&&sheet.contains(last)?Array.prototype.indexOf.call(sheet.children,last):-1;
+  var frag=document.createDocumentFragment(),hit=null;
+  pages.forEach(function(pg,pi){
+    var P=document.createElement('div');P.className='ppage';
+    if(pi>0){var n=document.createElement('div');n.className='pn';n.textContent=(pi+1)+'.';P.appendChild(n)}
+    pg.forEach(function(ln){
+      var d=document.createElement('div');d.className='pl';
+      if(ln&&ln.s){if(ln.right)d.classList.add('r');else d.style.paddingLeft=ln.ind+'ch';d.textContent=ln.s;
+        if(ln.bi===ci&&ci>=0){d.classList.add('cur');if(!hit)hit=d}}
+      P.appendChild(d);
+    });
+    frag.appendChild(P);
+  });
+  var keep=PV.scrollTop;PV.textContent='';PV.appendChild(frag);PV.scrollTop=keep;
+  if(hit){var top=hit.offsetTop,h=PV.clientHeight;if(top<PV.scrollTop+20||top>PV.scrollTop+h-30)PV.scrollTop=Math.max(0,top-h/3)}
+  else if(ci===sheet.children.length-1)PV.scrollTop=PV.scrollHeight;
+}
+function schedulePreview(){clearTimeout(pvT);pvT=setTimeout(renderPreview,200)}
+function applyPv(){PV.hidden=!pvOn;$('prevbtn').setAttribute('aria-pressed',pvOn?'true':'false');if(pvOn)renderPreview()}
+$('prevbtn').addEventListener('click',function(){pvOn=!pvOn;try{localStorage.setItem(KEY+'-apercu',pvOn?'on':'off')}catch(e){}applyPv()});
+window.addEventListener('resize',schedulePreview);
+sheet.addEventListener('focusin',schedulePreview);
+var _upd=updCount;updCount=function(){_upd();schedulePreview()};
 
 /* ---------- guide ---------- */
 try{if(localStorage.getItem(KEY+'-guide')==='ok')$('guide').hidden=true}catch(e){}
