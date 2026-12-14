@@ -654,6 +654,33 @@ const BUILTIN = {
       <p>Pour faire entrer ses habits dans une valise trop petite, on peut couper les manches qui dépassent : c'est le Rec.709. Ou on peut tout plier serré, dans des sacs sous vide : c'est le log. La valise a l'air pleine d'un bloc informe, mais en arrivant, on déplie et tout est là, manches comprises.</p>
       <div class="rule"><b>À retenir :</b> le log ne cache pas de données, il les range pour ne pas en couper. Le Rec.709 coupe tout ce qui dépasse le blanc, et ce qui est coupé n'existe plus. Limite réelle : le capteur de la caméra sature lui-même à un certain niveau, qui dépend du modèle. Le log ne peut pas ranger ce que le capteur n'a pas capté.</div>
     `},
+    {title: "Pourquoi « log » : la comparaison avec le son", html: `
+      <p>« Log » veut dire <b>logarithmique</b> : la valeur écrite dans le fichier n'est pas proportionnelle à la lumière. <b>Chaque fois que la lumière double, la valeur n'avance que d'une marche.</b></p>
+      <table>
+        <tr><th>Lumière qui entre</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td></tr>
+        <tr><th>Linéaire</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td></tr>
+        <tr><th>Logarithmique</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+      </table>
+      <p>Un doublement de lumière, c'est un diaph. En log, chaque diaph reçoit donc à peu près la même place parmi les 1024 valeurs d'un fichier 10 bits :</p>
+      <table>
+        <tr><th>Courbe</th><th>Valeurs par diaph (ordre de grandeur)</th><th>Diaphs gardés</th></tr>
+        <tr><td>Linéaire</td><td>512 pour le plus clair, puis 256, 128, 64… presque rien pour les ombres</td><td>Une dizaine</td></tr>
+        <tr><td>Rec.709</td><td>87 à 223 dans les tons moyens ; ombres écrasées, coupé vers +2,5 diaphs</td><td>Environ 7 à 8</td></tr>
+        <tr><td>S-Log3</td><td>Environ 75 à 80 pour chaque diaph</td><td>Environ 15</td></tr>
+      </table>
+      <h4>Les décibels fonctionnent pareil</h4>
+      <p>+6 dB, c'est environ deux fois plus de tension, et chaque doublement ajoute à peu près les mêmes 6 dB. Les diaphs sont à l'image ce que les décibels sont au son.</p>
+      <h4>La quantification, en audio comme en vidéo</h4>
+      <ul>
+        <li><b>En audio PCM, les paliers sont linéaires</b> : chaque bit ajoute environ 6 dB. Un son très faible n'utilise que quelques paliers, il est plus grossier. Comme les ombres en linéaire.</li>
+        <li><b>En studio, on enregistre en 24 bits</b> (plus de 16 millions de paliers) : le linéaire suffit largement.</li>
+        <li><b>Le téléphone numérique fait déjà du « log »</b> : la loi µ et la loi A sont des codages logarithmiques qui font tenir une voix dans 8 bits. C'est l'équivalent exact du log en vidéo.</li>
+        <li><b>En vidéo, le fichier n'a que 10 bits</b> (1024 paliers) : trop peu pour ranger 15 diaphs en linéaire. D'où le log.</li>
+      </ul>
+      <h4>Ranger n'est pas jeter</h4>
+      <p>Le téléphone classique coupait les fréquences en dehors d'environ <b>300 à 3400 Hz</b> : ce qui est coupé est perdu. Le log, lui, agit sur les niveaux, comme la loi µ : il tasse, l'étalonnage détasse, c'est réversible. On perd seulement un peu de finesse (risque de <i>banding</i> si on pousse très fort). Les vraies pertes en vidéo sont ailleurs : les hautes lumières coupées en Rec.709 à la prise de vue, le sous-échantillonnage de la couleur (4:2:2, 4:2:0) et la compression du codec.</p>
+      <div class="rule"><b>À retenir :</b> le log ne protège pas le capteur, il protège le fichier. La lumière frappe le capteur avant tout traitement : ce qui sature le capteur est perdu, en log comme en Rec.709. Le log évite seulement que le fichier coupe ce que le capteur a capté.</div>
+    `},
     {title: "Nœud normal et nœud en linéaire", html: `
       <p>Dans un projet en DaVinci Wide Gamut / Intermediate, un nœud « normal » travaille sur une image en log. On peut aussi faire travailler un nœud en lumière linéaire : l'image y est convertie en linéaire, les outils s'appliquent, puis elle est reconvertie en log à la sortie du nœud. Les mêmes outils ne se comportent alors pas de la même façon.</p>
       <h4>Ce qui change : la façon de compter la lumière</h4>
@@ -785,6 +812,27 @@ const BUILTIN = {
       <p>Remonter l'exposition pour « compenser » l'assombrissement vu dans le viewer après le passage en 2.2. On fausserait le résultat : sur un téléphone, l'image paraîtrait trop claire. Le réglage de l'image se fait avant la sortie, en jugeant sur un écran bien réglé, puis on choisit la sortie selon la diffusion.</p>
       <div class="rule"><b>À retenir :</b> le gamma de sortie ne rend pas l'image plus claire ou plus sombre pour le spectateur : il l'adapte à son écran. 2.4 pour la télé et le cinéma dans le noir, 2.2 pour le web et les téléphones. Ce qu'on voit dans le viewer de Resolve dépend aussi des réglages du viewer et de l'écran de l'ordinateur : il ne faut pas se fier à la seule comparaison avant / après dans le viewer.</div>
     `},
+    {title: "Les pixels et l'étiquette : pourquoi la même vidéo change d'un appareil à l'autre", html: `
+      <h4>Les pixels, ce sont juste des chiffres</h4>
+      <p>Un fichier vidéo ne contient pas de la lumière, il contient des <b>chiffres</b> : une valeur pour chaque point. Mais une valeur seule ne dit pas quelle luminosité afficher. Pour la transformer en lumière, l'écran applique une <b>recette</b> : la courbe de gamma. Avec une recette « 2.4 », une valeur moyenne donne un gris assez sombre ; avec une recette d'environ 1,96, la même valeur donne un gris plus clair. Même chiffre, recette différente, image différente : c'est tout le « gamma shift ».</p>
+      <h4>L'étiquette, c'est la recette écrite sur l'emballage</h4>
+      <p>En plus des pixels, le fichier contient une petite étiquette (des métadonnées) qui dit : « ces chiffres sont en Rec.709, à lire avec telle courbe ». Dans Resolve, on la règle dans la page Export avec <b>Color Space Tag</b> et <b>Gamma Tag</b>. Changer l'étiquette ne change pas les pixels : seulement la recette indiquée.</p>
+      <h4>Qui lit l'étiquette, et qui l'ignore</h4>
+      <ul>
+        <li><b>Apple</b> gère les couleurs dans tout le système (ColorSync), héritage du graphisme et de l'impression. Le Mac et l'iPhone lisent l'étiquette et appliquent la recette indiquée. Pour une vidéo étiquetée Rec.709 standard (1-1-1), la recette d'Apple tourne autour de 1,96 : les tons moyens et les ombres sortent plus clairs qu'à la télé.</li>
+        <li><b>Windows et beaucoup d'appareils Android</b> partent du principe que tout est à peu près en sRGB et envoient les chiffres directement à l'écran : ils ignorent souvent l'étiquette. L'image dépend alors surtout du gamma de l'écran, en général autour de 2.2.</li>
+        <li><b>Les plateformes (Instagram, YouTube…)</b> réencodent la vidéo. Elles peuvent garder l'étiquette, la remplacer ou convertir l'image en en tenant compte ; elles ne le documentent pas, et ça change avec le temps. Ensuite, c'est l'appareil du spectateur qui lit le fichier de la plateforme. Seul un test sur la plateforme et sur un téléphone le dit.</li>
+        <li><b>Les écrans eux-mêmes</b> varient : beaucoup de Samsung sont réglés par défaut en mode « Vif », plus saturé que la norme ; les iPhone en sont plus proches. Personne ne voit exactement la même image.</li>
+      </ul>
+      <h4>Corriger par l'étiquette ou par les pixels ?</h4>
+      <ul>
+        <li><b>Par l'étiquette</b> (Gamma Tag) : la correction n'agit que sur les appareils qui lisent l'étiquette, donc là où il y a le problème. Sur Windows et la plupart des Android, elle ne change rien.</li>
+        <li><b>Par les pixels</b> (baisser la roue Gamma sur toute la timeline, un DCTL ou une LUT de sortie) : l'image devient plus sombre <b>partout</b>, y compris sur les appareils qui n'avaient pas de problème, où elle risque d'être trop dense.</li>
+      </ul>
+      <h4>Le même piège avec le Rec.2020</h4>
+      <p>Un projet réglé par erreur en Rec.2020 peut paraître superbe sur le Mac : un écran à grand gamut, bien géré, montre par exemple un bleu nuit plus riche. Mais ce bleu n'existe que sur les écrans larges et bien gérés ; sur la plupart des téléphones, ou une fois sur Instagram, il est converti, écrasé ou mal lu. Pour le web, on reste en Rec.709.</p>
+      <div class="rule"><b>À retenir :</b> pixels = les chiffres ; étiquette = la recette pour les lire. Apple lit la recette, Windows et beaucoup d'Android l'ignorent, les plateformes réencodent. ⚠ Point d'attention : corriger par l'étiquette est plus propre que corriger les pixels, parce que ça ne touche que les appareils concernés. Une seule référence, un seul réglage d'export, et le dernier mot à l'iPhone.</div>
+    `},
     {title: "Exporter pour le web depuis un Mac : la chaîne complète", html: `
       <p>Objectif : que la vidéo vue sur un téléphone ressemble à ce qu'on a étalonné. Il y a trois maillons : l'écran sur lequel on étalonne, le fichier qu'on exporte, et la façon dont l'appareil du spectateur lit ce fichier.</p>
       <h4>Le piège propre au Mac</h4>
@@ -801,20 +849,70 @@ const BUILTIN = {
         <tr><td>Rec.709 Gamma 2.2</td><td>1-4-1</td></tr>
         <tr><td>sRGB</td><td>1-13-1</td></tr>
       </table>
-      <h4>Le réglage validé chez moi (Mac, écran externe Dell U3223QE)</h4>
+      <h4>Le réglage validé chez moi en novembre 2026 (viewer du Mac comme référence)</h4>
       <table>
         <tr><th>Maillon</th><th>Réglage</th></tr>
         <tr><td>Écran externe</td><td>Calibré D65, gamma 2.2, <b>120 cd/m²</b> (le défaut du logiciel, 80 cd/m², était trop sombre pour une pièce éclairée). Type de rétroéclairage : PFS phosphore.</td></tr>
         <tr><td>Projet</td><td>DaVinci YRGB, timeline en DaVinci WG / Intermediate, espace de destination Rec.709 (Scene)</td></tr>
         <tr><td>Conversion de sortie</td><td>Rec.709, gamma de destination <b>Gamma 2.2</b> pour le web (2.4 pour la télé)</td></tr>
-        <tr><td>Export</td><td>Étiquettes identiques au projet (dans mes tests, changer l'étiquette n'a rien changé dans QuickTime)</td></tr>
+        <tr><td>Export</td><td>Étiquettes identiques au projet (dans mes tests de novembre, changer l'étiquette n'a rien changé dans QuickTime ; en décembre, avec l'UltraStudio, le gamma choisi à l'export a changé le rendu sur l'iPhone : voir plus bas)</td></tr>
         <tr><td>Exposition</td><td>Placée avec les fausses couleurs (Vaudan Monitor), pas à l'œil seul</td></tr>
         <tr><td>Vérification</td><td>QuickTime sur le Mac, puis le téléphone (luminosité auto et True Tone coupés). Chez moi, l'iPhone montre la même chose que QuickTime.</td></tr>
       </table>
       <p>Ce que mes tests ont montré : une livraison exportée en Gamma 2.4 paraissait trop sombre sur téléphone ; réexportée en Gamma 2.2, elle est environ un demi-diaph plus claire et correspond à ce que je voulais.</p>
+      <h4>Décembre 2026 : l'écran de contrôle via l'UltraStudio comme référence</h4>
+      <p>Avec l'UltraStudio Monitor 3G, l'image part directement de Resolve vers le Dell, sans passer par la gestion des couleurs de macOS. Le constat : l'image étalonnée sur cet écran était bien plus belle que le fichier lu dans QuickTime ou sur l'iPhone, qui montraient la même chose entre eux.</p>
+      <table>
+        <tr><th>Maillon</th><th>Réglage</th></tr>
+        <tr><td>Écran de contrôle</td><td>Dell U3223QE sur la sortie de l'UltraStudio, corrigé par la LUT de moniteur (Video Monitor Lookup Table)</td></tr>
+        <tr><td>Luminosité du Dell</td><td>30 % dans le menu de l'écran (environ 68 cd/m² mesurés), gardée telle quelle : c'est la luminosité pour laquelle la LUT de moniteur est valable</td></tr>
+        <tr><td>Profil du Mac</td><td>Recalibré à 68 cd/m² (D65, gamma 2.2, PFS phosphore), profil « Dell_Decembre_2026 », pour la même luminosité que la sortie UltraStudio</td></tr>
+        <tr><td>Export</td><td>Gamma passé de 2.2 à <b>2.4</b> à l'export, étalonnage inchangé</td></tr>
+        <tr><td>Résultat</td><td>Sur Instagram, vu sur l'iPhone, la version 2.4 est plus dense, avec des peaux plus riches, et beaucoup plus proche de l'écran de contrôle que la version 2.2. Pas encore tout à fait identique.</td></tr>
+      </table>
+      <p>⚠ Point d'attention : en novembre, l'export en 2.4 paraissait trop sombre sur téléphone, parce que la référence était le viewer du Mac. En décembre, la référence est l'écran via l'UltraStudio, et c'est le 2.4 qui s'en rapproche. Ce n'est pas contradictoire : le bon réglage d'export dépend de la chaîne sur laquelle on étalonne. Ne pas mélanger les deux méthodes. À vérifier à chaque mise à jour importante de Resolve, de macOS ou d'Instagram.</p>
       <h4>Sur PC</h4>
       <p>Le décalage propre aux applications Apple ne concerne pas la lecture sur Windows. On choisit directement le gamma de sortie selon la diffusion : 2.4 pour la télé, 2.2 pour le web. <i>Pas encore testé chez moi.</i></p>
       <div class="rule"><b>À retenir :</b> le gamma de la conversion de sortie fabrique le fichier (2.2 pour le web) ; l'écran doit être calibré à une luminosité adaptée à la pièce ; l'exposition se vérifie aux fausses couleurs ; et le dernier mot revient au téléphone. ⚠ Point d'attention : ce réglage est validé sur ma machine et mon écran. Les comportements d'Apple, d'Instagram et de Resolve changent selon les versions : refaire un export test après une mise à jour importante.</div>
+    `},
+    {title: "Écran de contrôle : l'UltraStudio Monitor 3G", html: `
+      <p>L'UltraStudio Monitor 3G envoie l'image de Resolve directement vers un écran, en HDMI ou en SDI, sans passer par la gestion des couleurs de macOS ou de Windows. C'est la sortie « propre » pour juger l'étalonnage.</p>
+      <h4>Le brancher</h4>
+      <ul>
+        <li>Il fonctionne <b>uniquement en Thunderbolt</b>, et il est alimenté par le câble : il faut un vrai câble Thunderbolt (logo de l'éclair), de préférence celui d'origine. Un câble USB-C générique, même marqué « 40 Gbps », peut ne pas fonctionner.</li>
+        <li>Vérification : sur Mac, Informations système › Thunderbolt/USB4. S'il y apparaît, le câble et le port sont bons.</li>
+      </ul>
+      <h4>Installer le pilote sur un Mac Apple Silicon</h4>
+      <ol>
+        <li>Installer la dernière version de <b>Blackmagic Desktop Video</b> (site Blackmagic, rubrique Support). En cas de problème : lancer d'abord <b>Uninstall Desktop Video</b>, puis réinstaller.</li>
+        <li>Réglages Système › Général › <b>Ouverture et extensions</b> › tout en bas, (i) à côté de <b>Extensions de pilote</b> : activer tout ce qui est Blackmagic.</li>
+        <li>Accepter les autres demandes de macOS quand elles apparaissent (extension multimédia, autorisation dans Confidentialité et sécurité).</li>
+        <li><b>Redémarrer.</b> Les extensions ne se chargent qu'au redémarrage, et il faut parfois plusieurs tours (autoriser, redémarrer, autoriser la suivante, redémarrer).</li>
+        <li>Ouvrir <b>Blackmagic Desktop Video Setup</b> : l'appareil doit apparaître. Sinon, « No Desktop Video device detected ».</li>
+      </ol>
+      <p>Pour savoir exactement où ça bloque, dans le Terminal :</p>
+      <pre>systemextensionsctl list</pre>
+      <p>La ligne <b>BlackmagicIO.DExt</b> est le pilote de l'UltraStudio. Elle doit finir par <b>activated enabled</b>, avec une étoile dans les colonnes « enabled » et « active ». « Waiting for user » : il attend une autorisation dans Ouverture et extensions. Pas de ligne du tout : le pilote ne s'est pas enregistré, réinstaller.</p>
+      <h4>Dans Resolve</h4>
+      <ul>
+        <li>DaVinci Resolve › Preferences › System › <b>Video and Audio I/O</b> › For playback use : <b>UltraStudio Monitor 3G</b>. Enregistrer, puis relancer Resolve.</li>
+        <li>Project Settings › Master Settings › <b>Video Monitoring</b> : choisir le format de l'écran, avec la même cadence que la timeline (par exemple 1080p 25).</li>
+        <li>Project Settings › Color Management › <b>Video Monitor Lookup Table</b> : choisir la LUT de moniteur de l'écran. Pour l'ajouter : Open LUT Folder, y copier le fichier .cube, puis Update Lists.</li>
+      </ul>
+      <h4>Timeline verticale (9:16)</h4>
+      <ul>
+        <li>L'UltraStudio 3G sort au maximum du 1080 de haut : une timeline de 1080 × 1920 apparaît <b>coupée</b> en haut et en bas.</li>
+        <li>Solution : Timeline Settings › onglet <b>Output</b>, décocher l'utilisation des réglages de la timeline pour la mise à l'échelle de sortie, mettre la résolution de sortie en <b>1920 × 1080</b> et choisir <b>Scale entire image to fit</b>. L'image verticale apparaît entière, avec des bandes noires sur les côtés.</li>
+        <li>À l'export, page Export › Video › Resolution : choisir la résolution, puis cocher <b>Use vertical resolution</b>. Le fichier sort en 1080 × 1920, sans bandes.</li>
+      </ul>
+      <h4>Deux corrections différentes</h4>
+      <ul>
+        <li><b>Le profil ICC</b> (Calibrite) corrige seulement l'image envoyée par l'ordinateur. Il ne s'applique pas à la sortie de l'UltraStudio.</li>
+        <li><b>La LUT de moniteur</b> corrige seulement la sortie de l'UltraStudio.</li>
+        <li>Si le même écran reçoit les deux, garder la <b>même luminosité</b> pour les deux, et faire la calibration à cette luminosité-là (dans Calibrite, luminance personnalisée égale à la valeur mesurée), plutôt que de toucher aux boutons de l'écran.</li>
+        <li>Pendant que Calibrite est ouvert, il applique ses propres profils : la liste des profils dans Réglages peut changer. Pour choisir un profil de façon fiable, Calibrite fermé : <b>Utilitaire ColorSync</b> › Appareils › Moniteurs › l'écran › Profil actuel › Autre…, puis choisir le fichier dans ~/Library/ColorSync/Profiles.</li>
+      </ul>
+      <div class="rule"><b>À retenir :</b> câble Thunderbolt d'origine, pilote autorisé dans Ouverture et extensions puis redémarrage, appareil choisi dans les préférences de Resolve, LUT de moniteur dans le projet. En vertical : sortie 1920 × 1080 en « Scale entire image to fit », et « Use vertical resolution » à l'export.</div>
     `},
     {title: "Calmer les hautes lumières sans voiler l'image", html: `
       <p>En baissant les hautes lumières (High Soft des courbes, roues HDR Light ou Highlight), l'image peut sembler <b>voilée</b>, comme sous un léger brouillard. Ce voile, c'est une <b>perte de contraste</b>.</p>

@@ -627,6 +627,125 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
 
 
   <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Profil d'image</span><h3>Pourquoi « log » : la comparaison avec le son</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>« Log » veut dire <b>logarithmique</b>. En linéaire, la sortie suit l'entrée : deux fois plus de lumière, deux fois plus grande la valeur dans le fichier. En logarithmique, ce n'est plus proportionnel : <b>chaque fois que la lumière double, la valeur n'avance que d'une marche</b>.</p>
+    <div class="tbl"><table>
+      <tr><th>Lumière qui entre</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td></tr>
+      <tr><th>Linéaire</th><td>1</td><td>2</td><td>4</td><td>8</td><td>16</td><td>32</td></tr>
+      <tr><th>Logarithmique</th><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td></tr>
+    </table></div>
+    <p>Chaque doublement de lumière, c'est <b>un diaph</b>. En log, chaque diaph reçoit donc à peu près la même place dans le fichier, qu'il soit dans les ombres ou dans les hautes lumières. C'est ce qui permet de faire tenir une quinzaine de diaphs dans 1024 valeurs.</p>
+    <div class="fig" role="img" aria-label="Trois barres de 0 à 1023 valeurs, découpées en diaphs. En linéaire, le diaph le plus clair prend 512 valeurs, le suivant 256, puis 128 : les ombres n'ont presque plus rien. En Rec.709, les tons moyens reçoivent de 87 à 223 valeurs par diaph, mais les ombres profondes sont écrasées et tout ce qui dépasse environ deux diaphs et demi au-dessus du gris est coupé. En S-Log3, chaque diaph reçoit à peu près la même part, environ 76 à 78 valeurs.">
+      <svg viewBox="0 0 430 270">
+<text x="20" y="30">Linéaire</text>
+<rect x="20" y="40" width="390" height="26" rx="3" fill="var(--soft)" stroke="var(--muted)" stroke-width="1"/>
+<rect x="20.0" y="40" width="0.4" height="26" fill="var(--tech-bg)"/>
+<line x1="20.0" y1="40" x2="20.0" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<line x1="20.4" y1="40" x2="20.4" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<rect x="20.8" y="40" width="0.8" height="26" fill="var(--tech-bg)"/>
+<line x1="20.8" y1="40" x2="20.8" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<line x1="21.5" y1="40" x2="21.5" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<rect x="23.0" y="40" width="3.0" height="26" fill="var(--tech-bg)"/>
+<line x1="23.0" y1="40" x2="23.0" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<line x1="26.1" y1="40" x2="26.1" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<rect x="32.2" y="40" width="12.2" height="26" fill="var(--tech-bg)"/>
+<line x1="32.2" y1="40" x2="32.2" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<line x1="44.4" y1="40" x2="44.4" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<rect x="68.8" y="40" width="48.8" height="26" fill="var(--tech-bg)"/>
+<line x1="68.8" y1="40" x2="68.8" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<line x1="117.5" y1="40" x2="117.5" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<rect x="215.0" y="40" width="195.0" height="26" fill="var(--tech-bg)"/>
+<line x1="215.0" y1="40" x2="215.0" y2="66" stroke="var(--tech)" stroke-width="1"/>
+<text x="312.5" y="57" text-anchor="middle">512</text>
+<text x="166.2" y="57" text-anchor="middle">256</text>
+<text x="93.1" y="57" text-anchor="middle">128</text>
+<text x="20" y="100">Rec.709</text>
+<rect x="20" y="110" width="390" height="26" rx="3" fill="var(--soft)" stroke="var(--muted)" stroke-width="1"/>
+<rect x="52.8" y="110" width="8.4" height="26" fill="var(--tech-bg)"/>
+<line x1="52.8" y1="110" x2="52.8" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<line x1="61.2" y1="110" x2="61.2" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<rect x="77.9" y="110" width="24.4" height="26" fill="var(--tech-bg)"/>
+<line x1="77.9" y1="110" x2="77.9" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<line x1="102.3" y1="110" x2="102.3" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<rect x="135.5" y="110" width="45.4" height="26" fill="var(--tech-bg)"/>
+<line x1="135.5" y1="110" x2="135.5" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<line x1="180.9" y1="110" x2="180.9" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<rect x="243.0" y="110" width="85.0" height="26" fill="var(--tech-bg)"/>
+<line x1="243.0" y1="110" x2="243.0" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<line x1="328.0" y1="110" x2="328.0" y2="136" stroke="var(--tech)" stroke-width="1"/>
+<text x="211.9" y="127" text-anchor="middle">163</text>
+<text x="285.5" y="127" text-anchor="middle">223</text>
+<text x="158.2" y="127" text-anchor="middle">119</text>
+<text x="118.9" y="127" text-anchor="middle">87</text>
+<rect x="20" y="110" width="32.8" height="26" fill="none" stroke="var(--muted)" stroke-width="1" stroke-dasharray="3 2"/>
+<rect x="378.4" y="110" width="31.6" height="26" fill="none" stroke="var(--tally)" stroke-width="1.2" stroke-dasharray="3 2"/>
+<text x="36.4" y="154" text-anchor="middle" class="mut">écrasé</text>
+<text x="394.2" y="154" text-anchor="middle" class="mut">coupé</text>
+<text x="20" y="190">S-Log3</text>
+<rect x="20" y="200" width="390" height="26" rx="3" fill="var(--soft)" stroke="var(--muted)" stroke-width="1"/>
+<rect x="63.5" y="200" width="7.2" height="26" fill="var(--tech-bg)"/>
+<line x1="63.5" y1="200" x2="63.5" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="70.7" y1="200" x2="70.7" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="85.2" y="200" width="18.3" height="26" fill="var(--tech-bg)"/>
+<line x1="85.2" y1="200" x2="85.2" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="103.5" y1="200" x2="103.5" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="126.4" y="200" width="25.9" height="26" fill="var(--tech-bg)"/>
+<line x1="126.4" y1="200" x2="126.4" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="152.3" y1="200" x2="152.3" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="180.1" y="200" width="29.0" height="26" fill="var(--tech-bg)"/>
+<line x1="180.1" y1="200" x2="180.1" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="209.1" y1="200" x2="209.1" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="238.4" y="200" width="29.8" height="26" fill="var(--tech-bg)"/>
+<line x1="238.4" y1="200" x2="238.4" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="268.2" y1="200" x2="268.2" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="297.9" y="200" width="30.1" height="26" fill="var(--tech-bg)"/>
+<line x1="297.9" y1="200" x2="297.9" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="328.0" y1="200" x2="328.0" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<rect x="357.8" y="200" width="29.8" height="26" fill="var(--tech-bg)"/>
+<line x1="357.8" y1="200" x2="357.8" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<line x1="387.6" y1="200" x2="387.6" y2="226" stroke="var(--tech)" stroke-width="1"/>
+<text x="194.6" y="217" text-anchor="middle">76</text>
+<text x="253.3" y="217" text-anchor="middle">78</text>
+<text x="312.9" y="217" text-anchor="middle">78</text>
+<text x="20" y="256" class="mut">0 · noir</text><text x="410" y="256" text-anchor="end" class="mut">1023 · blanc</text>
+</svg>
+    </div>
+    <p class="figcap">Chaque bande est un diaph, et le chiffre indique combien de valeurs du fichier 10 bits il reçoit. Linéaire : calcul simple par moitiés. Rec.709 et S-Log3 : mêmes positions que la fiche « Comment le log garde 15 diaphs », calculées avec la courbe de la norme BT.709 et la formule publiée par Sony.</p>
+    <div class="sub">
+      <h3>Les décibels fonctionnent pareil</h3>
+      <p>En son, on compte aussi en logarithmique : <b>+6 dB, c'est environ deux fois plus de tension</b>, et chaque doublement ajoute à peu près les mêmes 6 dB. Les diaphs sont à l'image ce que les décibels sont au son : une échelle où chaque marche est un doublement.</p>
+    </div>
+    <div class="sub">
+      <h3>La quantification, en audio comme en vidéo</h3>
+      <p>Quand on numérise un signal (conversion analogique-numérique), on le découpe en paliers : c'est la <b>quantification</b>. Le problème est le même en son et en image.</p>
+      <ul>
+        <li><b>En audio PCM, les paliers sont linéaires.</b> Chaque bit ajoute environ 6 dB. Un son fort utilise beaucoup de paliers, un son très faible n'en utilise que quelques-uns : il est plus grossier, et le bruit de quantification s'entend davantage. C'est exactement la barre « linéaire » ci-dessus : les ombres n'ont presque plus de valeurs.</li>
+        <li><b>En studio, ça ne pose pas de problème</b> : on enregistre en 24 bits, soit plus de 16 millions de paliers. Il y en a tellement que le linéaire suffit.</li>
+        <li><b>Le téléphone numérique utilise déjà le « log ».</b> Les codages appelés loi µ et loi A sont logarithmiques : ils donnent plus de paliers aux sons faibles et moins aux sons forts. Ils font tenir une voix correcte dans seulement 8 bits. C'est l'équivalent exact du log en vidéo.</li>
+        <li><b>Le 32 bits flottant</b> des enregistreurs récents repose sur une idée voisine : la précision suit le niveau du signal, ce qui évite pratiquement toute saturation.</li>
+        <li><b>En vidéo, le fichier n'a que 10 bits</b>, soit 1024 paliers. C'est beaucoup trop peu pour ranger 15 diaphs en linéaire : d'où la courbe log.</li>
+      </ul>
+    </div>
+    <div class="sub">
+      <h3>Ranger n'est pas jeter : l'exemple du téléphone</h3>
+      <p>Le téléphone classique ne transmettait que les fréquences d'environ <b>300 à 3400 Hz</b>. Ce qui était en dehors n'était pas transmis : on ne peut pas le reconstituer de l'autre côté. Un outil d'intelligence artificielle peut tout au plus inventer quelque chose de plausible, pas retrouver l'original.</p>
+      <p>Le log ne fonctionne pas comme ce filtre. Il agit sur les <b>niveaux</b>, pas sur les fréquences, comme la loi µ : il tasse l'écart entre les ombres et les hautes lumières, et l'étalonnage le détasse. C'est réversible. Ce qu'on perd, c'est un peu de finesse : chaque diaph n'a qu'environ 75 paliers. Poussé très fort à l'étalonnage, un dégradé peut alors montrer des marches (le <i>banding</i>).</p>
+      <p>Les vraies pertes « à la manière du téléphone », en vidéo, sont ailleurs :</p>
+      <ul>
+        <li><b>Le Rec.709 à la prise de vue</b> : les hautes lumières coupées à l'enregistrement sont perdues pour de bon.</li>
+        <li><b>Le sous-échantillonnage de la couleur</b> (4:2:2, 4:2:0) : on garde moins d'informations de couleur que de luminosité, parce que l'œil le remarque moins. C'est le même principe que le filtre du téléphone : on réduit ce qui se remarque le moins.</li>
+        <li><b>La compression du codec</b> : elle jette des détails fins, qu'on ne retrouve pas.</li>
+      </ul>
+    </div>
+    <div class="sub">
+      <h3>Et le téléphone d'aujourd'hui ?</h3>
+      <p>On sait faire beaucoup mieux : la « HD Voice » (codec AMR-WB) passe d'environ 50 à 7000 Hz, les appels 4G et 5G peuvent utiliser le codec EVS, qui monte presque à 20 000 Hz, et les appels par application (FaceTime Audio, WhatsApp) utilisent des codecs comme Opus. Si l'appel sonne encore souvent « téléphone », ce n'est pas une question de puissance : il suffit qu'un seul maillon (un fixe, un autre opérateur, un réseau étranger) ne connaisse que l'ancien format pour que tout l'appel y retombe. S'y ajoutent les contraintes du temps réel (pas de retard possible) et la forte réduction de bruit des téléphones, qui abîme souvent la voix.</p>
+    </div>
+    <p class="note"><b>Une idée fausse fréquente :</b> « le log évite de saturer le capteur ». C'est faux. La lumière frappe le capteur avant tout traitement : si une zone est trop forte, le capteur sature, en log comme en Rec.709. Le log évite de saturer <b>le fichier</b>, pas le capteur. Il ne peut pas ranger ce que le capteur n'a pas capté.</p>
+  </article>
+
+
+  <article class="card">
     <div class="ch"><div class="t"><span class="eyebrow">Sensibilité</span><h3>ISO et Ciné EI</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
     <p>Avant le Ciné EI, un petit détour par l'ISO, valable pour toutes les caméras.</p>
     <ul>
