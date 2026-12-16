@@ -463,6 +463,7 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Entrées">
+  <a class="tab" role="tab" href="#essentiel" id="tab-essentiel" aria-controls="essentiel">Les 6 réglages clés</a>
   <a class="tab" role="tab" href="#technique" id="tab-technique" aria-controls="technique">Technique</a>
   <a class="tab" role="tab" href="#parametres" id="tab-parametres" aria-controls="parametres">Paramètres du projet</a>
   <a class="tab" role="tab" href="#contraintes" id="tab-contraintes" aria-controls="contraintes">Contraintes</a>
@@ -476,6 +477,95 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
   <a class="tab" role="tab" href="#projets" id="tab-projets" aria-controls="projets">Projets</a>
   <a class="tab" role="tab" href="#moodboard" id="tab-moodboard" aria-controls="moodboard" hidden>Mood board</a>
 </nav>
+
+<!-- ================= LES 6 RÉGLAGES CLÉS ================= -->
+<section class="panel" id="essentiel" role="tabpanel" aria-labelledby="tab-essentiel" hidden>
+  <div class="phead"><h2>Les 6 réglages clés</h2><p class="lead">Cadence, obturation, diaphragme, sensibilité, filtre ND et balance des blancs : les six réglages à vérifier avant chaque plan, sur n'importe quelle caméra.</p></div>
+
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Vue d'ensemble</span><h3>Les 6 réglages, et dans quel ordre</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>Six réglages font l'essentiel d'une image : la cadence, l'obturation, le diaphragme, le filtre ND, la sensibilité (ISO) et la balance des blancs. Sur les caméras Sony de la gamme Cinema Line, ils sont même réunis sur un seul écran, appelé « Big Six ». Les autres réglages comptent aussi, mais ceux-là se vérifient avant chaque plan.</p>
+    <div class="scale">
+      <div><b>1. Cadence</b><span>Combien d'images par seconde : 25 en Europe.</span></div>
+      <div><b>2. Obturation</b><span>Combien de temps chaque image est exposée : 1/50 à 25 images/s.</span></div>
+      <div><b>3. Diaphragme</b><span>L'ouverture de l'objectif : la quantité de lumière et le flou d'arrière-plan.</span></div>
+      <div><b>4. Sensibilité (ISO)</b><span>Le réglage de base du capteur : rester sur l'ISO natif.</span></div>
+      <div><b>5. Filtre ND</b><span>Des « lunettes de soleil » pour la caméra : ajuste la lumière sans toucher aux autres réglages.</span></div>
+      <div><b>6. Balance des blancs</b><span>La couleur de la lumière, en Kelvin : 5600 K le jour, 3200 K en lumière chaude.</span></div>
+    </div>
+    <div class="sub">
+      <h3>L'ordre de décision</h3>
+      <p>Les quatre premiers se décident pour des raisons d'image, le filtre ND corrige ensuite la quantité de lumière :</p>
+      <ul>
+        <li><b>Cadence et obturation</b> : fixées par le projet et le mouvement voulu. On n'y touche plus.</li>
+        <li><b>Diaphragme</b> : choisi pour le flou ou la netteté qu'on veut.</li>
+        <li><b>ISO</b> : l'ISO natif de la caméra, ou la deuxième base s'il fait sombre.</li>
+        <li><b>Filtre ND</b> : il ajuste l'exposition finale. S'il y a trop de lumière, on ajoute du ND ; jamais on ne monte l'obturation.</li>
+        <li><b>Balance des blancs</b> : fixée selon la lumière du lieu, et la même pour tous les plans de la scène.</li>
+      </ul>
+    </div>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 1</span><h3>La cadence (images par seconde)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>La cadence, c'est le nombre d'images enregistrées chaque seconde. Elle décide de la façon dont le mouvement est rendu.</p>
+    <ul>
+      <li><b>25 images/s</b> : la norme en Europe (télévision, web), liée au courant électrique à 50 Hz.</li>
+      <li><b>24 images/s</b> : la cadence du cinéma. En Europe, on reste en 25 pour éviter les scintillements de lumière.</li>
+      <li><b>50 images/s</b> dans un projet en 25 : un ralenti propre, deux fois plus lent. 100 images/s : quatre fois plus lent.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> mélanger des cadences dans un même projet. Tous les plans « normaux » doivent être à la même cadence que le montage.</p>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 2</span><h3>L'obturation (vitesse ou angle)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>L'obturation, c'est le temps pendant lequel chaque image reçoit la lumière. Elle décide du flou de mouvement.</p>
+    <ul>
+      <li><b>La règle des 180°</b> : une vitesse égale au double de la cadence. 1/50 à 25 images/s, 1/100 à 50 images/s. Le mouvement paraît naturel, comme au cinéma.</li>
+      <li><b>Plus rapide</b> (1/200, 1/500) : chaque image est nette, le mouvement devient saccadé. Utile pour un effet nerveux, ou pour des images figées à extraire.</li>
+      <li><b>Plus lent</b> (1/25) : le mouvement traîne et devient flou.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> monter la vitesse pour compenser trop de lumière. L'image devient saccadée sans qu'on comprenne pourquoi. C'est le rôle du filtre ND. Sous un éclairage électrique, rester à 1/50 ou 1/100 en Europe évite le scintillement.</p>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 3</span><h3>Le diaphragme (ouverture)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>Le diaphragme règle l'ouverture de l'objectif. Il agit à la fois sur la quantité de lumière et sur la profondeur de champ.</p>
+    <ul>
+      <li><b>Grande ouverture</b> (petit chiffre : f/1.4, f/2) : beaucoup de lumière, arrière-plan flou, mise au point délicate.</li>
+      <li><b>Petite ouverture</b> (grand chiffre : f/8, f/11) : moins de lumière, presque tout est net.</li>
+      <li>La plupart des objectifs sont un peu plus doux à pleine ouverture, et au plus net deux diaphs plus fermés.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> choisir le diaphragme pour régler l'exposition. On le choisit pour le flou voulu, et on ajuste la lumière avec le filtre ND.</p>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 4</span><h3>La sensibilité (ISO, EI)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>La sensibilité, c'est le niveau de base auquel travaille le capteur. Chaque caméra a un ou deux ISO natifs, où l'image est la plus propre et la plus riche.</p>
+    <ul>
+      <li><b>Rester sur l'ISO natif</b> (par exemple 800 sur beaucoup de caméras Sony) et passer à la deuxième base (souvent 4000 ou plus) quand la lumière manque.</li>
+      <li>Monter les ISO au-delà ajoute du bruit et réduit la dynamique.</li>
+      <li>En mode Ciné EI (Sony) ou EI (ARRI), l'EI ne change pas le capteur : il indique de combien surexposer ou sous-exposer. Le plus sûr : EI égal à la base.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> utiliser les ISO comme un bouton de luminosité. On choisit la base selon la lumière du lieu, puis on règle avec le diaphragme et le filtre ND.</p>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 5</span><h3>Le filtre ND (densité neutre)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>Le filtre ND réduit la lumière qui entre, sans changer les couleurs. C'est lui qui permet de garder la cadence, l'obturation, le diaphragme et l'ISO choisis, même en plein soleil.</p>
+    <ul>
+      <li>On le compte en diaphs : ND 0.3 retire 1 diaph, ND 0.6 en retire 2, ND 0.9 en retire 3.</li>
+      <li>Certaines caméras ont un ND intégré, parfois variable (Sony FX6, FX5, FX9). Sinon, on visse un filtre devant l'objectif.</li>
+      <li>En extérieur avec un objectif ouvert à f/2 et une obturation à 1/50, il faut souvent 5 à 7 diaphs de ND.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> un ND variable bon marché peut colorer l'image ou créer une croix sombre aux fortes densités. Vérifier la balance des blancs après l'avoir posé.</p>
+  </article>
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Réglage 6</span><h3>La balance des blancs (Kelvin)</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>La balance des blancs indique à la caméra la couleur de la lumière, pour que les blancs restent blancs.</p>
+    <ul>
+      <li><b>Lumière du jour</b> : environ 5600 K. <b>Ampoule chaude</b> (tungstène) : environ 3200 K.</li>
+      <li>Toujours une <b>valeur fixe</b>, jamais en automatique : en automatique, la couleur change au milieu du plan.</li>
+      <li>La même valeur pour tous les plans d'une scène, sinon les raccords de couleur sont difficiles au montage.</li>
+    </ul>
+    <p class="note"><b>Le piège :</b> croire qu'en Log ou en RAW, la balance des blancs ne compte pas. En RAW, elle se corrige facilement ; en Log, une grosse erreur se rattrape mal, surtout sur les peaux.</p>
+  </article>
+</section>
 
 <!-- ================= TECHNIQUE ================= -->
 <section class="panel" id="technique" role="tabpanel" aria-labelledby="tab-technique">
@@ -4487,7 +4577,7 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
 
 <script>
 (function(){
-  var SECTIONS=['technique','parametres','contraintes','scenario','genres','exercices','tournage','documents','histoire','funfacts','projets','moodboard'];
+  var SECTIONS=['essentiel','technique','parametres','contraintes','scenario','genres','exercices','tournage','documents','histoire','funfacts','projets','moodboard'];
   var LABELS={technique:'Technique',scenario:'Écriture',tournage:'Tournage',acting:'Acting'};
 
   /* ----- onglets ----- */
