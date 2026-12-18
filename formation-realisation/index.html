@@ -2428,6 +2428,66 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
   </article>
 
 
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Couleur de la lumière</span><h3>Température de couleur et balance des blancs</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>Chaque source de lumière a une couleur, mesurée en <b>kelvins (K)</b> : plus le chiffre est bas, plus la lumière est orange ; plus il est haut, plus elle est bleue. La <b>balance des blancs</b> de la caméra lui indique quelle couleur doit devenir le blanc neutre.</p>
+    <div class="scale">
+      <div><b>≈ 1900 K</b><span>Une bougie.</span></div>
+      <div><b>≈ 2000 à 2200 K</b><span>Anciens lampadaires orange (au sodium).</span></div>
+      <div><b>≈ 2700 K</b><span>Ampoule domestique « blanc chaud ».</span></div>
+      <div><b>3200 K</b><span>Référence des projecteurs halogènes (tungstène) de cinéma.</span></div>
+      <div><b>≈ 5500 à 5600 K</b><span>Référence de la lumière du jour (soleil de midi) et des projecteurs « daylight ».</span></div>
+      <div><b>≈ 6500 à 7500 K</b><span>Ciel couvert.</span></div>
+      <div><b>≈ 8000 K et plus</b><span>À l'ombre sous un ciel bleu.</span></div>
+    </div>
+    <p class="figcap">Valeurs approximatives : la lumière naturelle change avec l'heure, la saison et la météo.</p>
+    <div class="sub">
+      <h3>Une seule source : la température importe peu</h3>
+      <p>Avec une seule source, ou des sources de même couleur, et la caméra réglée sur cette valeur, le blanc est neutre. Une lampe à 5600 K avec la caméra à 5600 K, ou une lampe à 3200 K avec la caméra à 3200 K, donnent des peaux semblables. L'impression de chaud ou de froid ne vient que du décalage entre la lumière et la balance de la caméra. Le look se décide ensuite à l'étalonnage.</p>
+    </div>
+    <div class="sub">
+      <h3>Plusieurs sources : les accorder entre elles</h3>
+      <p>La caméra n'a qu'un seul blanc à la fois. Si deux sources ont des températures différentes, l'une des deux sera forcément fausse à l'image.</p>
+      <ul>
+        <li><b>Exemple :</b> un intérieur éclairé par un projecteur à 3200 K, avec une fenêtre visible dans le champ. La caméra est réglée sur 3200 K : les visages sont justes, mais la fenêtre et tout ce qu'elle éclaire partent dans le bleu.</li>
+        <li><b>Solution la plus simple :</b> régler le projecteur sur la lumière du jour, et la caméra sur la même valeur. L'image est homogène, et la chaleur se règle à l'étalonnage.</li>
+        <li><b>Solution de cinéma :</b> garder les projecteurs à 3200 K et coller une gélatine orange (CTO) sur la fenêtre pour la ramener à la même couleur. À l'inverse, une gélatine bleue (CTB) refroidit une lampe chaude.</li>
+        <li><b>Mesurer la lumière du jour :</b> 5600 K n'est qu'une référence. Pointer la caméra vers la fenêtre en balance automatique quelques secondes, lire la valeur trouvée, puis régler le projecteur dessus.</li>
+        <li><b>Le mélange peut être un choix :</b> un intérieur chaud avec une fenêtre bleutée est un look classique, surtout le soir ou à l'heure bleue. Ce qui gêne, c'est un mélange subi.</li>
+      </ul>
+    </div>
+    <div class="sub">
+      <h3>Le piège du réglage « plus chaud »</h3>
+      <p>Pour réchauffer l'image à la caméra, il faut régler la balance des blancs <b>plus haut</b> que la lumière, pas plus bas. Avec une lumière à 5600 K, une caméra réglée sur 6500 K donne une image plus chaude ; réglée sur 4000 K, une image plus bleue. Le réglage dit à la caméra quelle couleur considérer comme blanche, et elle compense dans l'autre sens.</p>
+    </div>
+    <div class="sub">
+      <h3>Ce qui change vraiment la peau : la qualité de la lumière</h3>
+      <ul>
+        <li><b>Le spectre :</b> une LED de qualité moyenne peut manquer de certaines couleurs, surtout dans les rouges. Les peaux paraissent ternes ou verdâtres, quelle que soit la température. C'est ce que mesurent l'IRC (CRI) et le TLCI : au-dessus de 95, le rendu des peaux est bon.</li>
+        <li><b>La teinte vert / magenta :</b> certaines LED tirent vers le vert. Cela ne se corrige pas avec les kelvins, mais avec le réglage de teinte (tint), à la caméra ou à l'étalonnage.</li>
+        <li><b>Les lampes bicolores :</b> sur beaucoup de modèles, la puissance baisse aux extrémités de la plage, parfois la qualité de couleur aussi. Vérifier la fiche technique de la lampe.</li>
+        <li><b>Le capteur :</b> beaucoup de capteurs sont conçus pour la lumière du jour. En lumière très chaude, la caméra amplifie le canal bleu, ce qui peut ajouter du bruit dans les basses lumières quand on monte en ISO.</li>
+      </ul>
+      <p class="note"><b>À retenir :</b> accorder les sources entre elles, régler la caméra sur la même valeur, puis décider du look à l'étalonnage. En log ou en 10 bits, il reste de la marge pour corriger.</p>
+    </div>
+  </article>
+
+  <article class="card">
+    <div class="ch"><div class="t"><span class="eyebrow">Couleur de la lumière</span><h3>La balance des blancs la nuit</h3></div><div class="acts"><button class="mini copy" type="button">Copier</button></div></div>
+    <p>La nuit, il n'y a pas de « bon » blanc : les sources sont mélangées. Anciens lampadaires orange, LED de rue plus blanches, néons, vitrines, phares. Le but n'est pas de tout neutraliser, mais de choisir une ambiance et de s'y tenir.</p>
+    <ul>
+      <li><b>La balance automatique sert à lire une valeur, pas à tourner.</b> Un essai en automatique montre ce que la caméra propose. Ensuite, bloquer une valeur fixe en kelvins pour toute la scène. En automatique, la couleur change dès qu'une voiture ou une vitrine entre dans le cadre, et les plans ne raccordent plus.</li>
+      <li><b>Garder la même valeur pour tous les plans d'une même scène :</b> c'est ce qui compte le plus pour le raccord.</li>
+    </ul>
+    <div class="scale">
+      <div><b>Caméra vers 3200 à 4000 K</b><span>Les éclairages chauds restent chauds sans devenir caricaturaux, les LED blanches gardent une touche froide. Une nuit urbaine assez naturelle.</span></div>
+      <div><b>Caméra vers 3000 K et en dessous</b><span>Tout part vers le bleu : la scène paraît plus froide, plus nocturne.</span></div>
+      <div><b>Caméra vers 5000 K et plus</b><span>Les sources chaudes deviennent très orange.</span></div>
+    </div>
+    <p class="note"><b>Exemple :</b> une scène de rue sous des lampadaires orange, avec des vitrines éclairées en LED blanches. Caméra bloquée sur 4000 K : les lampadaires restent dorés, les vitrines un peu froides, et ce contraste raconte la ville la nuit. En log, l'ambiance s'affine ensuite à l'étalonnage.</p>
+  </article>
+
+
   <div class="grp" id="g-etalonnage"><span class="eyebrow">Technique</span><h3>Étalonnage</h3><p>Corriger et mettre en forme l'image après le tournage : exposition, contraste, couleurs.</p></div>
 
   <article class="card" id="expo-lab">
