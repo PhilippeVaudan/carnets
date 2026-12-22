@@ -191,6 +191,7 @@ nav.tabs{position:static;flex-direction:column;overflow:visible;background:var(-
 .gacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 @media print{.gacts{display:none}}
 @media print{.toc{display:none}.grp{break-after:avoid;margin-top:24px}}
+.pacts{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
 .foldbar{display:flex;gap:6px;justify-content:flex-end;margin-top:-6px}
 .pdfhost .card.fold>.ch .t h3::before{display:none}
 .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
@@ -4807,6 +4808,14 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
       var l=document.createElement('button'); l.type='button'; l.className='mini pdf land'; l.textContent='Paysage'; l.dataset.label='Paysage'; l.title='Toutes les fiches de cette rubrique, format paysage';
       w.appendChild(b); w.appendChild(l); g.appendChild(w);
     });
+    document.querySelectorAll('.panel>.phead').forEach(function(ph){
+      if(ph.querySelector('.pdf')) return;
+      var panel=ph.parentNode; if(!panel.querySelector('article.card')) return;
+      var w=document.createElement('div'); w.className='gacts pacts';
+      var b=document.createElement('button'); b.type='button'; b.className='mini pdf'; b.dataset.panel=panel.id; b.textContent='Imprimer toute l\'entrée en PDF'; b.dataset.label=b.textContent; b.title='Toutes les fiches de cette entrée dans un seul PDF, avec une page de titre par rubrique';
+      var l=document.createElement('button'); l.type='button'; l.className='mini pdf land'; l.dataset.panel=panel.id; l.textContent='Paysage'; l.dataset.label='Paysage';
+      w.appendChild(b); w.appendChild(l); ph.appendChild(w);
+    });
     document.querySelectorAll('.card .acts').forEach(function(a){
       if(a.querySelector('.pdf')) return;
       var b=document.createElement('button'); b.type='button'; b.className='mini pdf'; b.textContent='PDF'; b.dataset.label='PDF'; b.title='Exporter en PDF, format portrait';
@@ -4916,9 +4925,19 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
       await loadLibs();
       var jsPDF=window.jspdf.jsPDF; var pdf=new jsPDF({unit:'mm',format:'a4',orientation:land?'landscape':'portrait'});
       var first=true;
+      var total=cards.filter(function(c){return !c.title}).length, done=0;
       for(var i=0;i<cards.length;i++){
-        if(cards.length>1) btn.textContent=(i+1)+' / '+cards.length;
-        first=await renderCard(pdf,cards[i],land,first);
+        var it=cards[i];
+        if(it.title){
+          var pw=land?297:210, ph=land?210:297;
+          if(!first) pdf.addPage(); first=false;
+          pdf.setFont('helvetica','bold'); pdf.setFontSize(26); pdf.setTextColor(26,30,38);
+          pdf.text(it.title.toUpperCase(),pw/2,ph/2-6,{align:'center',maxWidth:pw-40});
+          if(it.sub){pdf.setFont('helvetica','normal'); pdf.setFontSize(12); pdf.setTextColor(91,98,112); pdf.text(it.sub,pw/2,ph/2+8,{align:'center',maxWidth:pw-60});}
+          continue;
+        }
+        done++; if(total>1) btn.textContent=done+' / '+total;
+        first=await renderCard(pdf,it,land,first);
       }
       footer(pdf,land);
       var blob=pdf.output('blob');
@@ -4932,6 +4951,21 @@ document.addEventListener('DOMContentLoaded',label);try{matchMedia('(prefers-col
   document.addEventListener('click',function(e){
     var btn=e.target.closest('.pdf'); if(!btn||btn.disabled) return;
     var land=btn.classList.contains('land');
+    if(btn.dataset.panel){
+      var panel=document.getElementById(btn.dataset.panel); if(!panel) return;
+      var items=[], pname=((panel.querySelector('.phead h2')||{}).textContent||'Entrée').trim();
+      items.push({title:pname,sub:'Formation réalisation'});
+      Array.prototype.forEach.call(panel.querySelectorAll('.grp, article.card'),function(el){
+        if(el.classList.contains('grp')){items.push({title:((el.querySelector('h3')||{}).textContent||'').trim(),sub:((el.querySelector('p')||{}).textContent||'').trim()});return}
+        if(el.closest('.adds')&&el.hidden) return;
+        items.push(el);
+      });
+      /* retire les titres de rubrique sans fiche */
+      items=items.filter(function(it,k){return !it.title||k===0||(items[k+1]&&!items[k+1].title)});
+      if(items.length<2) return;
+      exportCards(btn,items,land,pname);
+      return;
+    }
     var grp=btn.closest('.grp');
     if(grp){
       var body=document.querySelector('.gbody[data-g="'+grp.id+'"]');
