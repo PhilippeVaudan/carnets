@@ -87,7 +87,7 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 
 <section><h2>Exporter</h2>
 <label class="chk"><input type="checkbox" id="a4">PDF centré sur une page A4 (sinon, au format du rond)</label>
-<div class="row"><button class="main" id="x-pdf">Exporter en PDF</button><button id="x-svg">SVG</button><button id="x-png">PNG</button></div>
+<div class="row"><button class="main" id="x-pdf">Exporter en PDF</button><button id="x-png">PNG fond blanc</button><button id="x-pngt">PNG transparent</button><button id="x-jpg">JPEG</button><button id="x-svg">SVG</button></div>
 <p id="etat" role="status"></p><p><a id="lien" hidden style="color:inherit;font-weight:500">Ouvrir le fichier</a></p></section>
 </main></div>
 <script src="police.js"></script>
@@ -268,17 +268,21 @@ $('toutremettre').onclick=()=>{S.traits=[];S.points=[];S.ordre=[];if(outil==='ot
 const nom=()=>((S.haut+' '+S.bas).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/gi,'oe').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'rond');
 let dl;const pret=window.claude?.use?window.claude.use('downloads').then(d=>dl=d,()=>dl=null):Promise.resolve(dl=null);
 // Hors de Claude (page GitHub) : feuille de partage sur téléphone, téléchargement classique ailleurs
-async function local(ext,data){const type={pdf:'application/pdf',svg:'image/svg+xml',png:'image/png'}[ext],f=new File([data],nom()+'.'+ext,{type}),l=$('lien'),e=$('etat');
+async function local(ext,data,suffixe){const type={pdf:'application/pdf',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg'}[ext],f=new File([data],nom()+suffixe+'.'+ext,{type}),l=$('lien'),e=$('etat');
   if(l.href)URL.revokeObjectURL(l.href);l.href=URL.createObjectURL(f);l.target='_blank';l.hidden=false;
   if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});e.textContent=`${ext.toUpperCase()} prêt.`;return}catch(x){if(x.name==='AbortError'){e.textContent='Export annulé.';return}}
   const a=document.createElement('a');a.href=l.href;a.download=f.name;document.body.append(a);a.click();a.remove();e.textContent=`${ext.toUpperCase()} téléchargé.`}
-async function sauve(ext,fait){const e=$('etat');e.textContent='Préparation du fichier…';if(vecteur){trace();vecteur=false}
-  try{const data=await fait();if(dl===undefined)await pret;if(!window.claude)return await local(ext,data);if(!dl){e.textContent='Pour exporter sans compte Claude, ouvre plutôt cette adresse : ';const a=document.createElement('a');a.href=a.textContent='https://philippevaudan.github.io/carnets/ronds/';e.append(a);return}
-    await dl.save({filename:nom()+'.'+ext,data});e.textContent=`${ext.toUpperCase()} enregistré.`}
+async function sauve(ext,fait,suffixe=''){const e=$('etat');e.textContent='Préparation du fichier…';if(vecteur){trace();vecteur=false}
+  try{const data=await fait();if(dl===undefined)await pret;if(!window.claude)return await local(ext,data,suffixe);if(!dl){e.textContent='Pour exporter sans compte Claude, ouvre plutôt cette adresse : ';const a=document.createElement('a');a.href=a.textContent='https://philippevaudan.github.io/carnets/ronds/';e.append(a);return}
+    await dl.save({filename:nom()+suffixe+'.'+ext,data});e.textContent=`${ext.toUpperCase()} enregistré.`}
   catch(x){e.textContent=x?.code==='declined'?'Enregistrement annulé.':x?.code==='host_unavailable'?'Cette app ne peut pas enregistrer de fichier. Ouvre la page dans un navigateur.':x?.code==='rate_limited'?'Une demande est déjà ouverte. Réessaie dans un instant.':'L’export n’a pas abouti. Réessaie.'}}
 $('x-pdf').onclick=()=>sauve('pdf',()=>new Blob([pdf()],{type:'application/pdf'}));
 $('x-svg').onclick=()=>sauve('svg',()=>svgFichier());
-$('x-png').onclick=()=>sauve('png',async()=>{const u='data:image/svg+xml,'+encodeURIComponent(svgFichier()),i=await charge(u),c=document.createElement('canvas');c.width=c.height=2400;c.getContext('2d').drawImage(i,0,0,2400,2400);return new Promise(r=>c.toBlob(r,'image/png'))});
+// Image de 2400 px ; sans fond, le tour du rond est transparent (certains téléphones l'affichent en noir)
+const image=async(type,fond)=>{const i=await charge('data:image/svg+xml,'+encodeURIComponent(svgFichier())),c=document.createElement('canvas');c.width=c.height=2400;const x=c.getContext('2d');if(fond){x.fillStyle='#fff';x.fillRect(0,0,2400,2400)}x.drawImage(i,0,0,2400,2400);return new Promise(r=>c.toBlob(r,type,.94))};
+$('x-png').onclick=()=>sauve('png',()=>image('image/png',true));
+$('x-pngt').onclick=()=>sauve('png',()=>image('image/png',false),'-transparent');
+$('x-jpg').onclick=()=>sauve('jpg',()=>image('image/jpeg',true));
 
 async function demarre(d){if(d?.haut!==undefined)S={...S,...deux(d)};ordonne();champs();try{await prepare(S.img||TASSE)}catch{S.img=null;await prepare(TASSE)}champs();maj(true)}
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(demarre):demarre(hot?.data);
