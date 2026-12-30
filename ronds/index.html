@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Générateur de ronds antifascistes</title>
-<meta name="claude:search" content="Générateur de badge rond « … antifascistes ». On écrit le texte du haut et du bas, on importe une photo ou un dessin, on touche le sujet à garder (masque magique), et la page le transforme en illustration vectorielle répétée en deux couleurs au choix, ou en arc-en-ciel. Export en PDF, SVG ou PNG. Fond rouge, anneau noir, façon autocollant militant détourné.">
+<meta name="claude:search" content="Générateur de badge rond « … antifascistes ». On écrit le texte du haut et du bas, on importe une photo ou un dessin, on touche le sujet à garder (masque magique), et la page le transforme en illustration vectorielle répétée en deux couleurs au choix, ou en arc-en-ciel. Export en PDF, SVG ou PNG. Fond rouge, anneau de la couleur voulue, façon autocollant militant détourné.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
@@ -82,9 +82,13 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 <div class="two">
 <label>Écart entre elles<input type="range" id="ecart" min="0" max="110"></label>
 <label>Taille<input type="range" id="taille" min="40" max="150"></label>
-<label>Épaisseur de l’anneau<input type="range" id="anneau" min="70" max="170"></label>
 </div>
 <label class="chk"><input type="checkbox" id="opaque">Celle de devant cache celle de derrière</label>
+</section>
+
+<section><h2>L’anneau</h2>
+<div class="pal" id="pal-a" style="margin-bottom:14px"></div>
+<label>Épaisseur<input type="range" id="anneau" min="70" max="170"></label>
 </section>
 
 <section><h2>Position dans le rond</h2>
@@ -110,7 +114,7 @@ const ARC=['#e40303','#ff8c00','#ffed00','#008026','#24408e','#732982'];
 const PALETTE=[['Noir','#000000'],['Rouge','#ff0000'],['Orange','#ff7a00'],['Jaune','#ffc800'],['Vert','#0a8a3a'],['Turquoise','#00a7a7'],['Bleu','#1446d8'],['Violet','#7a28c4'],['Rose','#ff3d9a'],['Arc-en-ciel','arc']];
 const $=i=>document.getElementById(i), R=490, N=2; // rayon extérieur
 const DEF={haut:'Tasses à café',bas:'Antifascistes',mode:'dessin',encre:50,fond:0,lisse:2,tache:10,inverse:false,ecart:55,taille:100,'haut-y':0,'pos-x':0,angle:0,miroir:false,anneau:120,opaque:true,a4:true,
-  figs:[{n:'Noir',c:'#000000',on:true},{n:'Rouge',c:'#ff0000',on:true}],img:null,traits:[],points:[],ordre:null,contour:true};
+  figs:[{n:'Noir',c:'#000000',on:true},{n:'Rouge',c:'#ff0000',on:true}],couleurA:'#000000',img:null,traits:[],points:[],ordre:null,contour:true};
 const TASSE='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 300 300"><rect width="300" height="300" fill="#fff"/><g fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M212 142c34-10 56 4 52 30-4 27-32 42-66 40M214 157c20-7 34 0 32 15-3 17-20 25-40 25"/><path d="M50 122c0 70 18 118 62 128h48c44-10 62-58 62-128"/><ellipse cx="136" cy="122" rx="86" ry="19"/><path d="M20 254c20 26 60 30 116 30s96-4 116-30c-30-6-50-7-76-8M20 254c30-6 50-7 76-8"/><path d="M106 88c-16-18 14-28 0-50M138 84c-18-22 18-36 0-62M170 88c-16-18 14-28 0-50" stroke-width="7"/><path d="M68 152c3 34 12 60 28 76M82 153c2 24 8 44 17 58M96 155c1 14 4 27 9 38" stroke-width="4"/><path d="M176 236c17-14 27-40 30-72M186 236" stroke-width="4"/></g><path d="M62 122c8-9 40-13 74-13s66 4 74 13c-12 9-42 12-74 12s-62-3-74-12z"/><path d="M196 160c-3 38-14 68-34 84 32-8 48-44 52-92z"/></svg>`);
 let S=structuredClone(DEF), src=null, figure=null;
 // Réglages gardés de la première version (trois couleurs) : on retire le bleu
@@ -207,11 +211,14 @@ function compose(){const ri=R-S.anneau,L=S.figs.filter(f=>f.on),o={ri,txt:textes
   const m=[k*mi*co,k*mi*si,-k*si,k*co],Y=S['haut-y']/100*ri,X0=S['pos-x']/100*ri-tw*k/2+w*k/2;
   o.y=Y-h*k/2;o.b=h*k/6; // haut et hauteur d'une bande de l'arc-en-ciel
   o.figs=L.map((f,i)=>{const X=X0+i*gap*w*k;return{c:f.c,x:X-w*k/2,w:w*k,m:[...m,X-m[0]*cx-m[2]*cy,Y-m[1]*cx-m[3]*cy].map(v=>v.toFixed(5)).join(' ')}}).reverse();return o}
+// Texte blanc, ou noir si l'anneau est clair
+const encreTexte=()=>{if(S.couleurA==='arc')return'#ffffff';const l=[1,3,5].map(i=>(parseInt(S.couleurA.substr(i,2),16)/255)**2.2);return .2126*l[0]+.7152*l[1]+.0722*l[2]>.45?'#000000':'#ffffff'};
+const BANDE=2*R/6;
 function svg(){const o=compose(),P=enD(figure?.p||[]),Q=enD(figure?.s||[]);
-  return`<defs><clipPath id="rond"><circle r="${o.ri}"/></clipPath></defs><circle r="${R}" fill="#000"/><circle r="${o.ri}" fill="#fff"/><path fill="#fff" d="${enD(o.txt)}"/><g clip-path="url(#rond)">`+
+  return`<defs><clipPath id="rond"><circle r="${o.ri}"/></clipPath></defs>${S.couleurA==='arc'?`<clipPath id="disque"><circle r="${R}"/></clipPath><g clip-path="url(#disque)">${ARC.map((c,i)=>`<rect x="${-R}" y="${(-R+i*BANDE).toFixed(2)}" width="${2*R}" height="${(BANDE+1).toFixed(2)}" fill="${c}"/>`).join('')}</g>`:`<circle r="${R}" fill="${S.couleurA}"/>`}<circle r="${o.ri}" fill="#fff"/><path fill="${encreTexte()}" d="${enD(o.txt)}"/><g clip-path="url(#rond)">`+
   o.figs.map((f,j)=>`<g transform="matrix(${f.m})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}${f.c==='arc'?'':`<path fill="${f.c}" fill-rule="evenodd" d="${P}"/>`}</g>${f.c==='arc'?`<clipPath id="arc${j}"><path transform="matrix(${f.m})" clip-rule="evenodd" d="${P}"/></clipPath><g clip-path="url(#arc${j})">${ARC.map((c,i)=>`<rect x="${(f.x-2).toFixed(2)}" y="${(o.y+i*o.b-(i?0:2)).toFixed(2)}" width="${(f.w+4).toFixed(2)}" height="${(o.b+3).toFixed(2)}" fill="${c}"/>`).join('')}</g>`:''}`).join('')+'</g>'}
 function pdf(){const o=compose(),A=S.a4,W=A?595.276:510,H=A?841.89:510,k=(A?510:500)/(2*R),rg=h=>[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')+' rg\n';
-  let c=`q ${k} 0 0 ${-k} ${W/2} ${H/2} cm\n0 0 0 rg\n${enPDF(cercle(R))}f\n1 1 1 rg\n${enPDF(cercle(o.ri))}f\n${enPDF(o.txt)}f\n${enPDF(cercle(o.ri))}W n\n`;
+  let c=`q ${k} 0 0 ${-k} ${W/2} ${H/2} cm\n${S.couleurA==='arc'?'q '+enPDF(cercle(R))+'W n\n'+ARC.map((h,i)=>rg(h)+`${-R} ${(-R+i*BANDE).toFixed(3)} ${2*R} ${(BANDE+1).toFixed(3)} re f\n`).join('')+'Q\n':rg(S.couleurA)+enPDF(cercle(R))+'f\n'}1 1 1 rg\n${enPDF(cercle(o.ri))}f\n${rg(encreTexte())}${enPDF(o.txt)}f\n${enPDF(cercle(o.ri))}W n\n`;
   const P=figure?enPDF(figure.p):'',Q=figure?enPDF(figure.s):'';
   // Arc-en-ciel : l'image sert de découpe, puis on revient au repère du rond pour poser les bandes
   const bandes=(f,P)=>{const[a,b,d,e,x,y]=f.m.split(' ').map(Number),D=a*e-b*d,inv=[e/D,-b/D,-d/D,a/D,(d*y-e*x)/D,(b*x-a*y)/D];return P+'W* n\n'+inv.map(v=>v.toFixed(7)).join(' ')+' cm\n'+ARC.map((h,i)=>rg(h)+`${(f.x-2).toFixed(3)} ${(o.y+i*o.b-(i?0:2)).toFixed(3)} ${(f.w+4).toFixed(3)} ${(o.b+3).toFixed(3)} re f\n`).join('')};
@@ -237,15 +244,22 @@ async function importe(f){if(!f)return;$('info').textContent='Vectorisation en c
   S.img=src.transparent?src.c.toDataURL('image/png'):src.c.toDataURL('image/jpeg',.9);S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;enCours=null;attente('');ouvert=src.photo;outil=ouvert?'garde':'gomme';S.contour=true;S.angle=S['pos-x']=S['haut-y']=0;S.miroir=false;S.mode=src.photo?'photo':'dessin';S.fond=src.photo&&src.uni&&!src.transparent?18:0;S.lisse=src.photo?3:1;S.encre=50;S.inverse=false;S.tache=src.photo?30:8;champs();maj(true);if(ouvert)requestAnimationFrame(()=>$('atelier').scrollIntoView({block:'start'}))}
 
 /* ---------- Interface ---------- */
+const garde=()=>{try{localStorage.setItem('rond',JSON.stringify(S))}catch{}};addEventListener('pagehide',garde);
+// L'aperçu passe sur fond noir quand l'anneau se confondrait avec le rouge
+const fondApercu=()=>{const c=S.couleurA,v=[1,3,5].map(i=>parseInt(c.substr(i,2),16));return c==='arc'||Math.hypot(v[0]-227,v[1]-6,v[2]-19)<130?'#0b0b0b':''};
 let vecteur=false,prevu=0,ouvert=!!S.img&&S.mode==='photo',outil='garde',enCours=null,vues=0,connue=-1;
 function maj(t){vecteur=vecteur||t;if(prevu)return;prevu=requestAnimationFrame(()=>{prevu=0;if(vecteur){trace();vecteur=false;
     $('info').textContent=!figure?.p.length?'Rien à dessiner : augmente la quantité d’encre ou réduis l’effacement du fond.':(S.img?'Image vectorisée':'Tasse d’exemple')+` : ${figure.pts} ${figure.pts>1?'formes':'forme'}.`;if(!$('atelier').hidden)toile()}
-  $('angle-t').textContent=S.angle+'°';$('vue').innerHTML=svg();clearTimeout(maj.t);maj.t=setTimeout(()=>{try{localStorage.setItem('rond',JSON.stringify(S))}catch{}},400)})}
+  $('angle-t').textContent=S.angle+'°';$('vue').innerHTML=svg();$('vue').parentNode.style.background=fondApercu();clearTimeout(maj.t);maj.t=setTimeout(garde,400)})}
 const IMG=['encre','fond','lisse','tache','inverse','contour'],AUT=['haut','bas','ecart','taille','haut-y','pos-x','angle','miroir','anneau','opaque','a4'];
 function champs(){for(const i of[...IMG,...AUT]){const e=$(i);e.type==='checkbox'?e.checked=S[i]:e.value=S[i]}
   for(const m of['dessin','photo'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);$('exemple').hidden=!S.img;$('annule').disabled=$('toutremettre').disabled=!S.ordre.length;$('atelier').hidden=!ouvert;$('contour').disabled=!S.points.length;outils();
-  S.figs.forEach((f,i)=>{if(f.c!=='arc')$('c'+i).value=f.c;$('f'+i).checked=f.on;PALETTE.forEach((q,j)=>$(`p${i}-${j}`).setAttribute('aria-pressed',q[1]===f.c))})}
-$('figs').innerHTML=S.figs.map((f,i)=>`<div><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label><div class="pal">${PALETTE.map((q,j)=>`<button id="p${i}-${j}" title="${q[0]}" aria-label="${q[0]}" ${q[1]==='arc'?'class="arc"':`style="background:${q[1]}"`}></button>`).join('')}<label><input type="color" id="c${i}">Autre</label></div></div>`).join('');
+  S.figs.forEach((f,i)=>{if(f.c!=='arc')$('c'+i).value=f.c;$('f'+i).checked=f.on;PALETTE.forEach((q,j)=>$(`p${i}-${j}`).setAttribute('aria-pressed',q[1]===f.c))});
+  if(S.couleurA!=='arc')$('ca').value=S.couleurA;PALETTE.forEach((q,j)=>$('pa-'+j).setAttribute('aria-pressed',q[1]===S.couleurA))}
+const pastilles=id=>PALETTE.map((q,j)=>`<button id="${id}-${j}" title="${q[0]}" aria-label="${q[0]}" ${q[1]==='arc'?'class="arc"':`style="background:${q[1]}"`}></button>`).join('');
+$('pal-a').innerHTML=pastilles('pa')+'<label><input type="color" id="ca">Autre</label>';
+PALETTE.forEach((q,j)=>$('pa-'+j).onclick=()=>{S.couleurA=q[1];champs();maj()});$('ca').oninput=e=>{S.couleurA=e.target.value;champs();maj()};
+$('figs').innerHTML=S.figs.map((f,i)=>`<div><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label><div class="pal">${pastilles('p'+i)}<label><input type="color" id="c${i}">Autre</label></div></div>`).join('');
 S.figs.forEach((_,i)=>PALETTE.forEach((q,j)=>$(`p${i}-${j}`).onclick=()=>{S.figs[i].c=q[1];S.figs[i].on=true;champs();maj()}));
 const deuxC=(a,b)=>()=>{S.figs[0].c=a;S.figs[1].c=b;champs();maj()};$('arc2').onclick=deuxC('arc','arc');$('rn').onclick=deuxC('#000000','#ff0000');
 for(const i of[...IMG,...AUT])$(i).addEventListener('input',e=>{S[i]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;maj(IMG.includes(i))});
