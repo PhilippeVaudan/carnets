@@ -79,10 +79,20 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 <div class="two">
 <label>Écart entre elles<input type="range" id="ecart" min="0" max="110"></label>
 <label>Taille<input type="range" id="taille" min="40" max="150"></label>
-<label>Hauteur dans le rond<input type="range" id="haut-y" min="-50" max="50"></label>
 <label>Épaisseur de l’anneau<input type="range" id="anneau" min="70" max="170"></label>
 </div>
 <label class="chk"><input type="checkbox" id="opaque">Celle de devant cache celle de derrière</label>
+</section>
+
+<section><h2>Position dans le rond</h2>
+<div class="two">
+<label>Gauche ou droite<input type="range" id="pos-x" min="-100" max="100"></label>
+<label>Haut ou bas<input type="range" id="haut-y" min="-100" max="100"></label>
+</div>
+<label>Rotation : <span id="angle-t"></span><input type="range" id="angle" min="-180" max="180"></label>
+<div class="row"><button id="t-g">Quart de tour à gauche</button><button id="t-d">Quart de tour à droite</button></div>
+<label class="chk"><input type="checkbox" id="miroir">Retourner en miroir</label>
+<button id="droit">Recentrer et redresser</button>
 </section>
 
 <section><h2>Exporter</h2>
@@ -94,7 +104,7 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 <script>
 {
 const $=i=>document.getElementById(i), R=490, N=2; // rayon extérieur
-const DEF={haut:'Tasses à café',bas:'Antifascistes',mode:'dessin',encre:50,fond:0,lisse:2,tache:10,inverse:false,ecart:55,taille:100,'haut-y':0,anneau:120,opaque:true,a4:true,
+const DEF={haut:'Tasses à café',bas:'Antifascistes',mode:'dessin',encre:50,fond:0,lisse:2,tache:10,inverse:false,ecart:55,taille:100,'haut-y':0,'pos-x':0,angle:0,miroir:false,anneau:120,opaque:true,a4:true,
   figs:[{n:'Noir',c:'#000000',on:true},{n:'Rouge',c:'#ff0000',on:true}],img:null,traits:[],points:[],ordre:null,contour:true};
 const TASSE='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 300 300"><rect width="300" height="300" fill="#fff"/><g fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M212 142c34-10 56 4 52 30-4 27-32 42-66 40M214 157c20-7 34 0 32 15-3 17-20 25-40 25"/><path d="M50 122c0 70 18 118 62 128h48c44-10 62-58 62-128"/><ellipse cx="136" cy="122" rx="86" ry="19"/><path d="M20 254c20 26 60 30 116 30s96-4 116-30c-30-6-50-7-76-8M20 254c30-6 50-7 76-8"/><path d="M106 88c-16-18 14-28 0-50M138 84c-18-22 18-36 0-62M170 88c-16-18 14-28 0-50" stroke-width="7"/><path d="M68 152c3 34 12 60 28 76M82 153c2 24 8 44 17 58M96 155c1 14 4 27 9 38" stroke-width="4"/><path d="M176 236c17-14 27-40 30-72M186 236" stroke-width="4"/></g><path d="M62 122c8-9 40-13 74-13s66 4 74 13c-12 9-42 12-74 12s-62-3-74-12z"/><path d="M196 160c-3 38-14 68-34 84 32-8 48-44 52-92z"/></svg>`);
 let S=structuredClone(DEF), src=null, figure=null;
@@ -186,16 +196,18 @@ const deplie=(t,n)=>{const m=new Uint8Array(n);let p=0,v=0;for(const k of t.spli
 
 /* ---------- Composition ---------- */
 function compose(){const ri=R-S.anneau,L=S.figs.filter(f=>f.on),o={ri,txt:textes(),figs:[]};if(!figure||!L.length)return o;
-  const gap=S.ecart/100,tw=figure.w*(1+(L.length-1)*gap),k=2*ri*.93/Math.hypot(tw,figure.h)*S.taille/100;
-  const y=-figure.h*k/2+S['haut-y']/100*ri;
-  o.k=k;o.figs=L.map((f,i)=>({c:f.c,x:-tw*k/2+i*gap*figure.w*k-figure.x0*k,y:y-figure.y0*k})).reverse();return o}
+  // Chaque version tourne autour de son propre centre ; l'écart reste horizontal
+  const t=S.angle*Math.PI/180,co=Math.cos(t),si=Math.sin(t),w=Math.abs(figure.w*co)+Math.abs(figure.h*si),h=Math.abs(figure.w*si)+Math.abs(figure.h*co),mi=S.miroir?-1:1;
+  const gap=S.ecart/100,tw=w*(1+(L.length-1)*gap),k=2*ri*.93/Math.hypot(figure.w*(1+(L.length-1)*gap),figure.h)*S.taille/100,cx=figure.x0+figure.w/2,cy=figure.y0+figure.h/2;
+  const m=[k*mi*co,k*mi*si,-k*si,k*co],Y=S['haut-y']/100*ri,X0=S['pos-x']/100*ri-tw*k/2+w*k/2;
+  o.figs=L.map((f,i)=>{const X=X0+i*gap*w*k;return{c:f.c,m:[...m,X-m[0]*cx-m[2]*cy,Y-m[1]*cx-m[3]*cy].map(v=>v.toFixed(5)).join(' ')}}).reverse();return o}
 function svg(){const o=compose(),P=enD(figure?.p||[]),Q=enD(figure?.s||[]);
   return`<defs><clipPath id="rond"><circle r="${o.ri}"/></clipPath></defs><circle r="${R}" fill="#000"/><circle r="${o.ri}" fill="#fff"/><path fill="#fff" d="${enD(o.txt)}"/><g clip-path="url(#rond)">`+
-  o.figs.map(f=>`<g transform="translate(${f.x.toFixed(2)} ${f.y.toFixed(2)}) scale(${o.k.toFixed(5)})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}<path fill="${f.c}" fill-rule="evenodd" d="${P}"/></g>`).join('')+'</g>'}
+  o.figs.map(f=>`<g transform="matrix(${f.m})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}<path fill="${f.c}" fill-rule="evenodd" d="${P}"/></g>`).join('')+'</g>'}
 function pdf(){const o=compose(),A=S.a4,W=A?595.276:510,H=A?841.89:510,k=(A?510:500)/(2*R),rg=h=>[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')+' rg\n';
   let c=`q ${k} 0 0 ${-k} ${W/2} ${H/2} cm\n0 0 0 rg\n${enPDF(cercle(R))}f\n1 1 1 rg\n${enPDF(cercle(o.ri))}f\n${enPDF(o.txt)}f\n${enPDF(cercle(o.ri))}W n\n`;
   const P=figure?enPDF(figure.p):'',Q=figure?enPDF(figure.s):'';
-  for(const f of o.figs)c+=`q ${o.k.toFixed(6)} 0 0 ${o.k.toFixed(6)} ${f.x.toFixed(3)} ${f.y.toFixed(3)} cm\n${S.opaque&&Q?'1 1 1 rg\n'+Q+'f\n':''}${P?rg(f.c)+P+'f*\n':''}Q\n`;c+='Q';
+  for(const f of o.figs)c+=`q ${f.m} cm\n${S.opaque&&Q?'1 1 1 rg\n'+Q+'f\n':''}${P?rg(f.c)+P+'f*\n':''}Q\n`;c+='Q';
   const ob=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<<>>>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`];
   let d='%PDF-1.4\n';const x=ob.map((b,i)=>{const p=d.length;d+=`${i+1} 0 obj\n${b}\nendobj\n`;return p}),s=d.length;
   d+=`xref\n0 5\n0000000000 65535 f \n${x.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n${s}\n%%EOF`;return d}
@@ -214,20 +226,22 @@ async function prepare(u){const im=await charge(u),iw=im.naturalWidth||900,ih=im
   src={w,h,rgb,vide,gris,otsu,lo:pc(.02),hi:pc(.98),photo:moy/vis>.22,uni:bordUni(rgb,w,h),c,transparent:vis<n*.98}}
 async function importe(f){if(!f)return;$('info').textContent='Vectorisation en cours…';const u=URL.createObjectURL(f);
   try{await prepare(u)}catch{$('info').textContent='Ce fichier n’a pas pu être lu. Essaie avec un JPG, un PNG ou un SVG.';return}finally{URL.revokeObjectURL(u)}
-  S.img=src.transparent?src.c.toDataURL('image/png'):src.c.toDataURL('image/jpeg',.9);S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;enCours=null;attente('');ouvert=src.photo;outil=ouvert?'garde':'gomme';S.contour=true;S.mode=src.photo?'photo':'dessin';S.fond=src.photo&&src.uni&&!src.transparent?18:0;S.lisse=src.photo?3:1;S.encre=50;S.inverse=false;S.tache=src.photo?30:8;champs();maj(true);if(ouvert)requestAnimationFrame(()=>$('atelier').scrollIntoView({block:'start'}))}
+  S.img=src.transparent?src.c.toDataURL('image/png'):src.c.toDataURL('image/jpeg',.9);S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;enCours=null;attente('');ouvert=src.photo;outil=ouvert?'garde':'gomme';S.contour=true;S.angle=S['pos-x']=S['haut-y']=0;S.miroir=false;S.mode=src.photo?'photo':'dessin';S.fond=src.photo&&src.uni&&!src.transparent?18:0;S.lisse=src.photo?3:1;S.encre=50;S.inverse=false;S.tache=src.photo?30:8;champs();maj(true);if(ouvert)requestAnimationFrame(()=>$('atelier').scrollIntoView({block:'start'}))}
 
 /* ---------- Interface ---------- */
 let vecteur=false,prevu=0,ouvert=!!S.img&&S.mode==='photo',outil='garde',enCours=null,vues=0,connue=-1;
 function maj(t){vecteur=vecteur||t;if(prevu)return;prevu=requestAnimationFrame(()=>{prevu=0;if(vecteur){trace();vecteur=false;
     $('info').textContent=!figure?.p.length?'Rien à dessiner : augmente la quantité d’encre ou réduis l’effacement du fond.':(S.img?'Image vectorisée':'Tasse d’exemple')+` : ${figure.pts} ${figure.pts>1?'formes':'forme'}.`;if(!$('atelier').hidden)toile()}
-  $('vue').innerHTML=svg();clearTimeout(maj.t);maj.t=setTimeout(()=>{try{localStorage.setItem('rond',JSON.stringify(S))}catch{}},400)})}
-const IMG=['encre','fond','lisse','tache','inverse','contour'],AUT=['haut','bas','ecart','taille','haut-y','anneau','opaque','a4'];
+  $('angle-t').textContent=S.angle+'°';$('vue').innerHTML=svg();clearTimeout(maj.t);maj.t=setTimeout(()=>{try{localStorage.setItem('rond',JSON.stringify(S))}catch{}},400)})}
+const IMG=['encre','fond','lisse','tache','inverse','contour'],AUT=['haut','bas','ecart','taille','haut-y','pos-x','angle','miroir','anneau','opaque','a4'];
 function champs(){for(const i of[...IMG,...AUT]){const e=$(i);e.type==='checkbox'?e.checked=S[i]:e.value=S[i]}
   for(const m of['dessin','photo'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);$('exemple').hidden=!S.img;$('annule').disabled=$('toutremettre').disabled=!S.ordre.length;$('atelier').hidden=!ouvert;$('contour').disabled=!S.points.length;outils();
   S.figs.forEach((f,i)=>{$('c'+i).value=f.c;$('f'+i).checked=f.on})}
 $('figs').innerHTML=S.figs.map((f,i)=>`<div><input type="color" id="c${i}" aria-label="Couleur de la version ${i+1}"><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label></div>`).join('');
 for(const i of[...IMG,...AUT])$(i).addEventListener('input',e=>{S[i]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;maj(IMG.includes(i))});
 S.figs.forEach((_,i)=>{$('c'+i).oninput=e=>{S.figs[i].c=e.target.value;maj()};$('f'+i).onchange=e=>{S.figs[i].on=e.target.checked;maj()}});
+const tourne=d=>()=>{S.angle=((S.angle+d+540)%360)-180;champs();maj()};$('t-g').onclick=tourne(-90);$('t-d').onclick=tourne(90);
+$('droit').onclick=()=>{S.angle=S['pos-x']=S['haut-y']=0;S.miroir=false;champs();maj()};
 for(const m of['dessin','photo'])$('m-'+m).onclick=()=>{S.mode=m;champs();maj(true)};
 $('fichier').onchange=e=>{importe(e.target.files[0]);e.target.value=''};
 $('exemple').onclick=async()=>{for(const k of[...IMG,'mode'])S[k]=DEF[k];S.img=null;S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;ouvert=false;await prepare(TASSE);champs();maj(true)};
