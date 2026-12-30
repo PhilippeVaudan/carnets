@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Générateur de ronds antifascistes</title>
-<meta name="claude:search" content="Générateur de badge rond « … antifascistes ». On écrit le texte du haut et du bas, on importe une photo ou un dessin, on touche le sujet à garder (masque magique), et la page le transforme en illustration vectorielle répétée en noir et rouge. Export en PDF, SVG ou PNG. Fond rouge, anneau noir, façon autocollant militant détourné.">
+<meta name="claude:search" content="Générateur de badge rond « … antifascistes ». On écrit le texte du haut et du bas, on importe une photo ou un dessin, on touche le sujet à garder (masque magique), et la page le transforme en illustration vectorielle répétée en deux couleurs au choix, ou en arc-en-ciel. Export en PDF, SVG ou PNG. Fond rouge, anneau noir, façon autocollant militant détourné.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
@@ -74,8 +74,11 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 </section>
 
 <section><h2>Les deux versions</h2>
-<style>#figs{display:grid;gap:8px;margin-bottom:12px}#figs div{display:flex;gap:14px;align-items:center}</style>
+<style>#figs{display:grid;gap:14px;margin-bottom:14px}.pal{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pal button{width:44px;height:44px;min-height:0;padding:0;border:2px solid var(--ink)}.pal [aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+.pal label{display:flex;align-items:center;gap:8px}.arc{background:linear-gradient(#e40303 0 16.6%,#ff8c00 0 33.3%,#ffed00 0 50%,#008026 0 66.6%,#24408e 0 83.3%,#732982 0)!important}</style>
 <div id="figs"></div>
+<div class="row" style="margin-bottom:18px"><button id="arc2">Arc-en-ciel sur les deux</button><button id="rn">Noir et rouge</button></div>
 <div class="two">
 <label>Écart entre elles<input type="range" id="ecart" min="0" max="110"></label>
 <label>Taille<input type="range" id="taille" min="40" max="150"></label>
@@ -103,6 +106,8 @@ section{padding:22px 0;border-top:2px solid var(--ink)}
 <script src="police.js"></script>
 <script>
 {
+const ARC=['#e40303','#ff8c00','#ffed00','#008026','#24408e','#732982'];
+const PALETTE=[['Noir','#000000'],['Rouge','#ff0000'],['Orange','#ff7a00'],['Jaune','#ffc800'],['Vert','#0a8a3a'],['Turquoise','#00a7a7'],['Bleu','#1446d8'],['Violet','#7a28c4'],['Rose','#ff3d9a'],['Arc-en-ciel','arc']];
 const $=i=>document.getElementById(i), R=490, N=2; // rayon extérieur
 const DEF={haut:'Tasses à café',bas:'Antifascistes',mode:'dessin',encre:50,fond:0,lisse:2,tache:10,inverse:false,ecart:55,taille:100,'haut-y':0,'pos-x':0,angle:0,miroir:false,anneau:120,opaque:true,a4:true,
   figs:[{n:'Noir',c:'#000000',on:true},{n:'Rouge',c:'#ff0000',on:true}],img:null,traits:[],points:[],ordre:null,contour:true};
@@ -200,14 +205,17 @@ function compose(){const ri=R-S.anneau,L=S.figs.filter(f=>f.on),o={ri,txt:textes
   const t=S.angle*Math.PI/180,co=Math.cos(t),si=Math.sin(t),w=Math.abs(figure.w*co)+Math.abs(figure.h*si),h=Math.abs(figure.w*si)+Math.abs(figure.h*co),mi=S.miroir?-1:1;
   const gap=S.ecart/100,tw=w*(1+(L.length-1)*gap),k=2*ri*.93/Math.hypot(figure.w*(1+(L.length-1)*gap),figure.h)*S.taille/100,cx=figure.x0+figure.w/2,cy=figure.y0+figure.h/2;
   const m=[k*mi*co,k*mi*si,-k*si,k*co],Y=S['haut-y']/100*ri,X0=S['pos-x']/100*ri-tw*k/2+w*k/2;
-  o.figs=L.map((f,i)=>{const X=X0+i*gap*w*k;return{c:f.c,m:[...m,X-m[0]*cx-m[2]*cy,Y-m[1]*cx-m[3]*cy].map(v=>v.toFixed(5)).join(' ')}}).reverse();return o}
+  o.y=Y-h*k/2;o.b=h*k/6; // haut et hauteur d'une bande de l'arc-en-ciel
+  o.figs=L.map((f,i)=>{const X=X0+i*gap*w*k;return{c:f.c,x:X-w*k/2,w:w*k,m:[...m,X-m[0]*cx-m[2]*cy,Y-m[1]*cx-m[3]*cy].map(v=>v.toFixed(5)).join(' ')}}).reverse();return o}
 function svg(){const o=compose(),P=enD(figure?.p||[]),Q=enD(figure?.s||[]);
   return`<defs><clipPath id="rond"><circle r="${o.ri}"/></clipPath></defs><circle r="${R}" fill="#000"/><circle r="${o.ri}" fill="#fff"/><path fill="#fff" d="${enD(o.txt)}"/><g clip-path="url(#rond)">`+
-  o.figs.map(f=>`<g transform="matrix(${f.m})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}<path fill="${f.c}" fill-rule="evenodd" d="${P}"/></g>`).join('')+'</g>'}
+  o.figs.map((f,j)=>`<g transform="matrix(${f.m})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}${f.c==='arc'?'':`<path fill="${f.c}" fill-rule="evenodd" d="${P}"/>`}</g>${f.c==='arc'?`<clipPath id="arc${j}"><path transform="matrix(${f.m})" clip-rule="evenodd" d="${P}"/></clipPath><g clip-path="url(#arc${j})">${ARC.map((c,i)=>`<rect x="${(f.x-2).toFixed(2)}" y="${(o.y+i*o.b-(i?0:2)).toFixed(2)}" width="${(f.w+4).toFixed(2)}" height="${(o.b+3).toFixed(2)}" fill="${c}"/>`).join('')}</g>`:''}`).join('')+'</g>'}
 function pdf(){const o=compose(),A=S.a4,W=A?595.276:510,H=A?841.89:510,k=(A?510:500)/(2*R),rg=h=>[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')+' rg\n';
   let c=`q ${k} 0 0 ${-k} ${W/2} ${H/2} cm\n0 0 0 rg\n${enPDF(cercle(R))}f\n1 1 1 rg\n${enPDF(cercle(o.ri))}f\n${enPDF(o.txt)}f\n${enPDF(cercle(o.ri))}W n\n`;
   const P=figure?enPDF(figure.p):'',Q=figure?enPDF(figure.s):'';
-  for(const f of o.figs)c+=`q ${f.m} cm\n${S.opaque&&Q?'1 1 1 rg\n'+Q+'f\n':''}${P?rg(f.c)+P+'f*\n':''}Q\n`;c+='Q';
+  // Arc-en-ciel : l'image sert de découpe, puis on revient au repère du rond pour poser les bandes
+  const bandes=(f,P)=>{const[a,b,d,e,x,y]=f.m.split(' ').map(Number),D=a*e-b*d,inv=[e/D,-b/D,-d/D,a/D,(d*y-e*x)/D,(b*x-a*y)/D];return P+'W* n\n'+inv.map(v=>v.toFixed(7)).join(' ')+' cm\n'+ARC.map((h,i)=>rg(h)+`${(f.x-2).toFixed(3)} ${(o.y+i*o.b-(i?0:2)).toFixed(3)} ${(f.w+4).toFixed(3)} ${(o.b+3).toFixed(3)} re f\n`).join('')};
+  for(const f of o.figs)c+=`q ${f.m} cm\n${S.opaque&&Q?'1 1 1 rg\n'+Q+'f\n':''}${P&&f.c!=='arc'?rg(f.c)+P+'f*\n':''}${P&&f.c==='arc'?bandes(f,P):''}Q\n`;c+='Q';
   const ob=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<<>>>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`];
   let d='%PDF-1.4\n';const x=ob.map((b,i)=>{const p=d.length;d+=`${i+1} 0 obj\n${b}\nendobj\n`;return p}),s=d.length;
   d+=`xref\n0 5\n0000000000 65535 f \n${x.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n${s}\n%%EOF`;return d}
@@ -236,10 +244,12 @@ function maj(t){vecteur=vecteur||t;if(prevu)return;prevu=requestAnimationFrame((
 const IMG=['encre','fond','lisse','tache','inverse','contour'],AUT=['haut','bas','ecart','taille','haut-y','pos-x','angle','miroir','anneau','opaque','a4'];
 function champs(){for(const i of[...IMG,...AUT]){const e=$(i);e.type==='checkbox'?e.checked=S[i]:e.value=S[i]}
   for(const m of['dessin','photo'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);$('exemple').hidden=!S.img;$('annule').disabled=$('toutremettre').disabled=!S.ordre.length;$('atelier').hidden=!ouvert;$('contour').disabled=!S.points.length;outils();
-  S.figs.forEach((f,i)=>{$('c'+i).value=f.c;$('f'+i).checked=f.on})}
-$('figs').innerHTML=S.figs.map((f,i)=>`<div><input type="color" id="c${i}" aria-label="Couleur de la version ${i+1}"><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label></div>`).join('');
+  S.figs.forEach((f,i)=>{if(f.c!=='arc')$('c'+i).value=f.c;$('f'+i).checked=f.on;PALETTE.forEach((q,j)=>$(`p${i}-${j}`).setAttribute('aria-pressed',q[1]===f.c))})}
+$('figs').innerHTML=S.figs.map((f,i)=>`<div><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label><div class="pal">${PALETTE.map((q,j)=>`<button id="p${i}-${j}" title="${q[0]}" aria-label="${q[0]}" ${q[1]==='arc'?'class="arc"':`style="background:${q[1]}"`}></button>`).join('')}<label><input type="color" id="c${i}">Autre</label></div></div>`).join('');
+S.figs.forEach((_,i)=>PALETTE.forEach((q,j)=>$(`p${i}-${j}`).onclick=()=>{S.figs[i].c=q[1];S.figs[i].on=true;champs();maj()}));
+const deuxC=(a,b)=>()=>{S.figs[0].c=a;S.figs[1].c=b;champs();maj()};$('arc2').onclick=deuxC('arc','arc');$('rn').onclick=deuxC('#000000','#ff0000');
 for(const i of[...IMG,...AUT])$(i).addEventListener('input',e=>{S[i]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;maj(IMG.includes(i))});
-S.figs.forEach((_,i)=>{$('c'+i).oninput=e=>{S.figs[i].c=e.target.value;maj()};$('f'+i).onchange=e=>{S.figs[i].on=e.target.checked;maj()}});
+S.figs.forEach((_,i)=>{$('c'+i).oninput=e=>{S.figs[i].c=e.target.value;champs();maj()};$('f'+i).onchange=e=>{S.figs[i].on=e.target.checked;maj()}});
 const tourne=d=>()=>{S.angle=((S.angle+d+540)%360)-180;champs();maj()};$('t-g').onclick=tourne(-90);$('t-d').onclick=tourne(90);
 $('droit').onclick=()=>{S.angle=S['pos-x']=S['haut-y']=0;S.miroir=false;champs();maj()};
 for(const m of['dessin','photo'])$('m-'+m).onclick=()=>{S.mode=m;champs();maj(true)};
