@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Générateur de ronds antifascistes</title>
+<meta name="claude:search" content="Générateur de badge rond « … antifascistes ». On écrit le texte du haut et du bas, on importe une photo ou un dessin, on touche le sujet à garder (masque magique), et la page le transforme en illustration vectorielle répétée en noir et rouge. Export en PDF, SVG ou PNG. Fond rouge, anneau noir, façon autocollant militant détourné.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="icone.png"><link rel="apple-touch-icon" href="icone.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Jost:wght@400;500;700&display=swap');
+:root{color-scheme:light;--red:#e30613;--ink:#0b0b0b;--paper:#fff;--soft:#efefef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.45 Jost,Futura,'Century Gothic',sans-serif;overflow-x:clip}
+h1{font-size:clamp(26px,3.4vw,40px);line-height:1.05;margin:0 0 20px}
+h2{font-size:21px;line-height:1.2;margin:0 0 12px}
+button,.file{font:500 17px/1.2 Jost,Futura,'Century Gothic',sans-serif;min-height:46px;padding:10px 18px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer;border-radius:0;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.main{background:var(--ink);color:#fff}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid #1446d8;outline-offset:2px}
+label{display:block}
+input[type=text]{width:100%;font:500 18px/1.2 Jost,Futura,'Century Gothic',sans-serif;padding:10px 12px;min-height:48px;border:2px solid var(--ink);border-radius:0;background:#fff;color:var(--ink);margin-top:4px}
+input[type=range]{width:100%;height:36px;margin:0;accent-color:var(--ink)}
+input[type=color]{width:52px;height:44px;padding:2px;border:2px solid var(--ink);background:#fff;border-radius:0}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink);flex:none;margin:0}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.app{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh}
+.stage{background:var(--red);position:sticky;top:0;height:100vh;display:grid;place-items:center;padding:4vmin;z-index:2}
+.stage svg{width:100%;height:100%;display:block}
+.panel{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:640px}
+section{padding:22px 0;border-top:2px solid var(--ink)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px}
+@media(max-width:760px){.app{display:block}.stage{height:36vh;height:36svh;padding:10px}#atelier{scroll-margin-top:37svh}.panel{padding-top:22px;margin:auto}}
+</style>
+<div class="app">
+<div class="stage"><svg id="vue" viewBox="-500 -500 1000 1000" role="img" aria-label="Aperçu du rond"></svg></div>
+<main class="panel">
+<h1>Générateur de ronds antifascistes</h1>
+<section style="border-top:0;padding-top:0"><h2>Le texte</h2>
+<div class="two"><label>En haut<input type="text" id="haut" maxlength="40" autocomplete="off"></label><label>En bas<input type="text" id="bas" maxlength="40" autocomplete="off"></label></div></section>
+
+<style>
+#zone{border:2px dashed var(--ink);padding:16px}#zone.on{background:var(--soft)}
+#fichier{position:absolute;opacity:0;width:1px;height:1px}
+#info{margin:10px 0 0}
+.seg{display:grid;grid-template-columns:1fr 1fr;margin:16px 0 12px}.seg button+button{border-left:0}.seg [aria-pressed=true]{background:var(--ink);color:#fff}
+#atelier{margin:20px 0 10px}#atelier p{margin:10px 0}#ouvre{margin-top:14px}#atelier:not([hidden])~#ouvre{display:none}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.tri button{padding-inline:6px}.tri button+button{border-left:0}.tri [aria-pressed=true]{background:var(--ink);color:#fff}
+#cadre{position:relative;margin:10px 0 14px;background:var(--soft)}#toile{width:auto;max-width:100%;max-height:52vh;display:block;margin:auto;cursor:crosshair;touch-action:manipulation}#toile.gomme{touch-action:none}
+#attente{position:absolute;left:0;right:0;bottom:0;background:var(--ink);color:#fff;padding:10px 14px}#attente i{display:block;height:6px;background:#555;margin-top:8px}#attente b{display:block;height:100%;width:0;background:var(--red)}[hidden]{display:none!important}
+</style>
+<section><h2>L’image</h2>
+<div id="zone"><div class="row"><label class="file main"><input type="file" id="fichier" accept="image/*">Importer une photo ou un dessin</label><button id="exemple" hidden>Revenir à la tasse</button></div>
+<p id="info" role="status"></p>
+<p style="margin:8px 0 0">Avec une photo, touche ensuite le sujet : le reste disparaît.</p></div>
+<div id="atelier" hidden><h2>Choisis ce que tu gardes</h2>
+<div class="tri" role="group" aria-label="Outil"><button id="o-garde">Garder</button><button id="o-ote">Enlever</button><button id="o-gomme">Gomme</button></div>
+<p id="aide"></p>
+<div id="cadre"><canvas id="toile" aria-label="Photo : touche le sujet à garder"></canvas><div id="attente" role="status" hidden><span id="attente-t"></span><i><b id="barre"></b></i></div></div>
+<label id="l-brosse">Taille de la gomme<input type="range" id="brosse" min="1" max="20" value="6"></label>
+<div class="row"><button id="annule">Annuler</button><button id="toutremettre">Tout remettre</button></div></div>
+<button id="ouvre">Choisir le sujet à garder</button>
+<div class="seg" role="group" aria-label="Type d’image"><button id="m-dessin">Dessin ou logo</button><button id="m-photo">Photo</button></div>
+<div class="two">
+<label>Quantité d’encre<input type="range" id="encre" min="0" max="100"></label>
+<label>Effacer le fond uni<input type="range" id="fond" min="0" max="100"></label>
+<label>Lissage<input type="range" id="lisse" min="0" max="6"></label>
+<label>Enlever les petites taches<input type="range" id="tache" min="0" max="100"></label>
+</div>
+<label class="chk"><input type="checkbox" id="contour">Tracer le contour du sujet choisi</label>
+<label class="chk"><input type="checkbox" id="inverse">Inverser clair et foncé</label>
+</section>
+
+<section><h2>Les deux versions</h2>
+<style>#figs{display:grid;gap:8px;margin-bottom:12px}#figs div{display:flex;gap:14px;align-items:center}</style>
+<div id="figs"></div>
+<div class="two">
+<label>Écart entre elles<input type="range" id="ecart" min="0" max="110"></label>
+<label>Taille<input type="range" id="taille" min="40" max="150"></label>
+<label>Hauteur dans le rond<input type="range" id="haut-y" min="-50" max="50"></label>
+<label>Épaisseur de l’anneau<input type="range" id="anneau" min="70" max="170"></label>
+</div>
+<label class="chk"><input type="checkbox" id="opaque">Celle de devant cache celle de derrière</label>
+</section>
+
+<section><h2>Exporter</h2>
+<label class="chk"><input type="checkbox" id="a4">PDF centré sur une page A4 (sinon, au format du rond)</label>
+<div class="row"><button class="main" id="x-pdf">Exporter en PDF</button><button id="x-svg">SVG</button><button id="x-png">PNG</button></div>
+<p id="etat" role="status"></p><p><a id="lien" hidden style="color:inherit;font-weight:500">Ouvrir le fichier</a></p></section>
+</main></div>
+<script src="police.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), R=490, N=2; // rayon extérieur
+const DEF={haut:'Tasses à café',bas:'Antifascistes',mode:'dessin',encre:50,fond:0,lisse:2,tache:10,inverse:false,ecart:55,taille:100,'haut-y':0,anneau:120,opaque:true,a4:true,
+  figs:[{n:'Noir',c:'#000000',on:true},{n:'Rouge',c:'#ff0000',on:true}],img:null,traits:[],points:[],ordre:null,contour:true};
+const TASSE='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 300 300"><rect width="300" height="300" fill="#fff"/><g fill="none" stroke="#000" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M212 142c34-10 56 4 52 30-4 27-32 42-66 40M214 157c20-7 34 0 32 15-3 17-20 25-40 25"/><path d="M50 122c0 70 18 118 62 128h48c44-10 62-58 62-128"/><ellipse cx="136" cy="122" rx="86" ry="19"/><path d="M20 254c20 26 60 30 116 30s96-4 116-30c-30-6-50-7-76-8M20 254c30-6 50-7 76-8"/><path d="M106 88c-16-18 14-28 0-50M138 84c-18-22 18-36 0-62M170 88c-16-18 14-28 0-50" stroke-width="7"/><path d="M68 152c3 34 12 60 28 76M82 153c2 24 8 44 17 58M96 155c1 14 4 27 9 38" stroke-width="4"/><path d="M176 236c17-14 27-40 30-72M186 236" stroke-width="4"/></g><path d="M62 122c8-9 40-13 74-13s66 4 74 13c-12 9-42 12-74 12s-62-3-74-12z"/><path d="M196 160c-3 38-14 68-34 84 32-8 48-44 52-92z"/></svg>`);
+let S=structuredClone(DEF), src=null, figure=null;
+// Réglages gardés de la première version (trois couleurs) : on retire le bleu
+const deux=s=>{if(s?.figs?.length===3)s.figs=s.figs.slice(1).map((f,i)=>({...f,on:true}));return s};
+try{const s=deux(JSON.parse(localStorage.getItem('rond')||'null'));if(s)S={...S,...s}}catch{}
+const ordonne=()=>{S.ordre??=S.traits.map(()=>'t')};ordonne();
+
+/* ---------- Tracés : listes plates ['M',x,y,'L',x,y,'Q',..,'C',..,'Z'] ---------- */
+const NB={M:2,L:2,Q:4,C:6,Z:0};
+const map=(p,f)=>{const o=[];for(let i=0;i<p.length;){const c=p[i++];o.push(c);for(let k=0;k<NB[c];k+=2){const q=f(p[i++],p[i++]);o.push(q[0],q[1])}}return o};
+const enD=p=>p.map(v=>typeof v==='number'?+v.toFixed(N):v).join(' ');
+function enPDF(p){const o=[],n=v=>+v.toFixed(3);let x=0,y=0;for(let i=0;i<p.length;){const c=p[i++],a=p.slice(i,i+=NB[c]);
+  if(c==='M')o.push(n(a[0]),n(a[1]),'m\n');if(c==='L')o.push(n(a[0]),n(a[1]),'l\n');if(c==='Z')o.push('h\n');
+  if(c==='C')o.push(...a.map(n),'c\n');
+  if(c==='Q')o.push(...[x+2*(a[0]-x)/3,y+2*(a[1]-y)/3,a[2]+2*(a[0]-a[2])/3,a[3]+2*(a[1]-a[3])/3,a[2],a[3]].map(n),'c\n');
+  if(a.length){x=a[a.length-2];y=a[a.length-1]}}return o.join(' ')}
+const cercle=r=>{const k=r*.5522848;return['M',r,0,'C',r,k,k,r,0,r,'C',-k,r,-r,k,-r,0,'C',-r,-k,-k,-r,0,-r,'C',k,-r,r,-k,r,0,'Z']};
+
+/* ---------- Texte sur l'anneau ---------- */
+function mesure(t){const L=[];let x=0,prev='';for(let c of t.trim().toLocaleUpperCase('fr')){if(!POLICE.g[c]){const b=c.normalize('NFD')[0];c=POLICE.g[b]?b:' '}
+  x+=(POLICE.k[prev+c]||0);const w=POLICE.g[c][0];L.push([c,x+w/2]);x+=w+22;prev=c}return{L,w:Math.max(0,x-22)}}
+function textes(){const T=[mesure(S.haut),mesure(S.bas)],b=+S.anneau;let cap=b*(/[À-ÖØ-Þ]/.test((S.haut+S.bas).toLocaleUpperCase('fr'))?.5:.56);
+  const rr=c=>[R-(b+c)/2, R-(b-c)/2];
+  const ang=c=>T.map((t,i)=>t.w*c/700/rr(c)[i]);
+  for(let i=0;i<60;i++){const a=ang(cap);if(a[0]+a[1]<=Math.PI*2-.5&&Math.max(...a)<=Math.PI*1.25)break;cap*=.96}
+  const s=cap/700,out=[];
+  T.forEach((t,i)=>{const r=rr(cap)[i];for(const[c,m]of t.L){const g=POLICE.g[c];if(!g[1])continue;
+    const a=(m-t.w/2)*s/r,co=Math.cos(a),si=Math.sin(a),p=g[1].split(' ').map(v=>/[A-Z]/.test(v)?v:+v);
+    out.push(...map(p,(x,y)=>{x=(x-g[0]/2)*s;y=y*s;
+      return i===0?[x*co+(r+y)*si, x*si-(r+y)*co]:[x*co+(r-y)*si, -x*si+(r-y)*co]}))}});return out}
+
+/* ---------- Vectorisation ---------- */
+function flou(a,w,h,r){if(r<1)return a;let s=a;for(let pass=0;pass<2;pass++){for(const hor of[1,0]){const o=new Float32Array(a.length),n=hor?w:h,m=hor?h:w,st=hor?1:w,ln=hor?w:1;
+  for(let j=0;j<m;j++){let sum=0;const at=i=>s[j*ln+Math.min(n-1,Math.max(0,i))*st];for(let i=-r;i<=r;i++)sum+=at(i);for(let i=0;i<n;i++){o[j*ln+i*st]=sum/(2*r+1);sum+=at(i+r+1)-at(i-r)}}s=o}}return s}
+function simplifie(p,eps){const n=p.length,keep=new Uint8Array(n);let far=0,fd=-1;for(let i=1;i<n;i++){const d=Math.hypot(p[i][0]-p[0][0],p[i][1]-p[0][1]);if(d>fd){fd=d;far=i}}
+  keep[0]=keep[far]=1;const st=[[0,far],[far,n]];while(st.length){const[a,b]=st.pop(),A=p[a],B=p[b%n],dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1;let m=0,k=-1;
+    for(let i=a+1;i<b;i++){const d=Math.abs((p[i][0]-A[0])*dy-(p[i][1]-A[1])*dx)/l;if(d>m){m=d;k=i}}if(m>eps){keep[k]=1;st.push([a,k],[k,b])}}return p.filter((_,i)=>keep[i])}
+function courbe(p){const n=p.length,o=[],mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2],z=mid(p[n-1],p[0]);o.push('M',...z);
+  for(let i=0;i<n;i++){const a=p[(i+n-1)%n],b=p[i],c=p[(i+1)%n],e=mid(b,c),u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]],cs=(u[0]*v[0]+u[1]*v[1])/((Math.hypot(...u)*Math.hypot(...v))||1);
+    cs<.35?o.push('L',...b,'L',...e):o.push('Q',...b,...e)}o.push('Z');return o}
+// Suit la ligne de niveau « seuil » (l'encre est en dessous), bord compris
+function contours(g,w,h,seuil,aire){const W=w+2,at=(x,y)=>x<1||y<1||x>w||y>h?255:g[(y-1)*w+x-1],next=new Map(),pt=new Map();
+  const t=(a,b)=>Math.min(.98,Math.max(.02,(seuil-a)/(b-a)));
+  for(let y=0;y<=h;y++)for(let x=0;x<=w;x++){const a=at(x,y),b=at(x+1,y),c=at(x+1,y+1),d=at(x,y+1),I=[a<seuil,b<seuil,c<seuil,d<seuil];if(I[0]===I[1]&&I[1]===I[2]&&I[2]===I[3])continue;
+    const id=[2*(y*W+x),2*(y*W+x+1)+1,2*((y+1)*W+x),2*(y*W+x)+1];
+    for(let e=0;e<4;e++){if(!(I[e]&&!I[(e+1)%4]))continue;let f=e;do f=(f+1)%4;while(!(!I[f]&&I[(f+1)%4]));next.set(id[e],id[f]);
+      pt.set(id[e],e===0?[x+t(a,b),y]:e===1?[x+1,y+t(b,c)]:e===2?[x+t(d,c),y+1]:[x,y+t(a,d)])}}
+  const out=[];for(const k0 of next.keys()){if(!pt.has(k0))continue;let k=k0;const p=[];while(pt.has(k)){p.push(pt.get(k));pt.delete(k);k=next.get(k)}
+    let s=0;for(let i=0;i<p.length;i++){const q=p[(i+1)%p.length];s+=p[i][0]*q[1]-q[0]*p[i][1]}if(Math.abs(s/2)<aire||p.length<4)continue;
+    const q=simplifie(p,.55);if(q.length>2)out.push(...courbe(q))}return out}
+function dehors(w,h,passe){const m=new Uint8Array(w*h),q=new Int32Array(w*h),de=new Int32Array(w*h);let a=0,b=0;const add=(i,s,par)=>{if(!m[i]&&passe(i,s,par)){m[i]=1;q[b++]=i;de[i]=s}};
+  for(let x=0;x<w;x++){add(x,x,x);const i=(h-1)*w+x;add(i,i,i)}for(let y=0;y<h;y++){add(y*w,y*w,y*w);const i=y*w+w-1;add(i,i,i)}
+  while(a<b){const i=q[a++],x=i%w,s=de[i];if(x>0)add(i-1,s,i);if(x<w-1)add(i+1,s,i);if(i>=w)add(i-w,s,i);if(i<w*(h-1))add(i+w,s,i)}return m}
+function dilate(m,w,h,r){const f=Float32Array.from(m),b=flou1(f,w,h,r),o=new Uint8Array(m.length);for(let i=0;i<o.length;i++)o[i]=b[i]>1e-4?1:0;return o}
+function flou1(a,w,h,r){let s=a;for(const hor of[1,0]){const o=new Float32Array(a.length);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-r;k<=r;k++){const X=hor?x+k:x,Y=hor?y:y+k;if(X>=0&&Y>=0&&X<w&&Y<h&&s[Y*w+X]>0){v=1;break}}o[y*w+x]=v}s=o}return s}
+
+const masque=()=>S.points.length&&src?deplie(S.points[S.points.length-1].m,src.w*src.h):null;
+function trace(){if(!src)return;const{w,h,rgb,vide,gris}=src,n=w*h,mq=masque();
+  const c=document.createElement('canvas');c.width=w;c.height=h;const k=c.getContext('2d',{willReadFrequently:true});k.lineCap=k.lineJoin='round';
+  for(const t of S.traits){k.lineWidth=t.r*w*2;k.beginPath();t.p.forEach((q,i)=>i?k.lineTo(q[0]*w,q[1]*h):k.moveTo(q[0]*w,q[1]*h));if(t.p.length===1)k.lineTo(t.p[0][0]*w+.1,t.p[0][1]*h);k.stroke()}
+  const e=S.traits.length?k.getImageData(0,0,w,h).data:null,bg=new Uint8Array(n);
+  for(let i=0;i<n;i++)bg[i]=vide[i]||(e&&e[i*4+3]>127)||(mq&&!mq[i])?1:0;
+  const tol=S.fond*2.2;if(tol>0){const d=(i,j)=>Math.hypot(rgb[i*3]-rgb[j*3],rgb[i*3+1]-rgb[j*3+1],rgb[i*3+2]-rgb[j*3+2]);const m=dehors(w,h,(i,s,p)=>bg[i]||(d(i,s)<tol&&d(i,p)<8+tol*.5));for(let i=0;i<n;i++)if(m[i])bg[i]=1}
+  let g=new Float32Array(n);const inv=S.inverse;
+  if(S.mode==='photo'){const R0=Math.round(Math.max(w,h)/28);
+    // Contraste et moyenne locale calculés sur le sujet seul, pour que le fond n'y déteigne pas
+    const H=new Float64Array(256),f=new Float32Array(n),u=new Float32Array(n);let nb=0;for(let i=0;i<n;i++)if(!bg[i]){H[Math.round(gris[i])]++;nb++;f[i]=gris[i];u[i]=1}
+    const pc=q=>{let t=0;for(let i=0;i<256;i++){t+=H[i];if(t>=nb*q)return i}return 255},lo=pc(.02),hi=pc(.98),med=(pc(.5)-lo)/(hi-lo||1)*255,cible=mq?Math.min(130,Math.max(80,med*.85)):112;
+    const mf=flou(f,w,h,R0),mu=flou(u,w,h,R0);
+    for(let i=0;i<n;i++){if(bg[i])continue;const v=(gris[i]-lo)/(hi-lo||1)*255;g[i]=128+(gris[i]-mf[i]/(mu[i]||1))*2.6+(v-cible)*1.1}}else g.set(gris);
+  for(let i=0;i<n;i++)g[i]=bg[i]?255:inv?255-g[i]:Math.min(255,Math.max(0,g[i]));
+  g=flou(g,w,h,+S.lisse);
+  if(S.contour&&mq){const r=Math.max(2,Math.round(Math.max(w,h)/200)),q=dilate(bg,w,h,r);for(let i=0;i<n;i++)if(q[i]&&!bg[i])g[i]=0;g=flou(g,w,h,1)}
+  const base=S.mode==='photo'?128:inv?255-src.otsu:src.otsu,q=S.encre/50,seuil=q<=1?2+(base-2)*q:base+(253-base)*(q-1);
+  const aire=(S.tache/100)**2*n*.004+3,p=contours(g,w,h,seuil,aire);
+  // Silhouette : tout ce que l'extérieur n'atteint pas
+  let sil=new Float32Array(n);
+  if(mq||S.mode==='photo'&&bg.some(v=>v))for(let i=0;i<n;i++)sil[i]=bg[i]*255;
+  else{const enc=new Uint8Array(n);for(let i=0;i<n;i++)enc[i]=g[i]<seuil?1:0;const r=Math.max(2,Math.round(w/220)),gr=dilate(enc,w,h,r),o=dilate(dehors(w,h,i=>!gr[i]),w,h,r);for(let i=0;i<n;i++)sil[i]=(o[i]&&!enc[i])?255:0}
+  const s=contours(flou(sil,w,h,1),w,h,128,n*.0008);
+  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const P of[p])map(P,(x,y)=>{if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;return[x,y]});
+  figure=p.length?{p,s,x0,y0,w:x1-x0,h:y1-y0,g,seuil}:{p:[],s:[],x0:0,y0:0,w:1,h:1,g,seuil};
+  figure.pts=p.filter(v=>v==='M').length}
+
+// Masque rangé en longueurs de suites (0 d'abord), en base 36
+const plie=m=>{const o=[];let v=0,n=0;for(const x of m){if(x===v)n++;else{o.push(n.toString(36));v=x;n=1}}o.push(n.toString(36));return o.join(' ')};
+const deplie=(t,n)=>{const m=new Uint8Array(n);let p=0,v=0;for(const k of t.split(' ')){const l=parseInt(k,36);if(v)m.fill(1,p,p+l);p+=l;v^=1}return m};
+
+/* ---------- Composition ---------- */
+function compose(){const ri=R-S.anneau,L=S.figs.filter(f=>f.on),o={ri,txt:textes(),figs:[]};if(!figure||!L.length)return o;
+  const gap=S.ecart/100,tw=figure.w*(1+(L.length-1)*gap),k=2*ri*.93/Math.hypot(tw,figure.h)*S.taille/100;
+  const y=-figure.h*k/2+S['haut-y']/100*ri;
+  o.k=k;o.figs=L.map((f,i)=>({c:f.c,x:-tw*k/2+i*gap*figure.w*k-figure.x0*k,y:y-figure.y0*k})).reverse();return o}
+function svg(){const o=compose(),P=enD(figure?.p||[]),Q=enD(figure?.s||[]);
+  return`<defs><clipPath id="rond"><circle r="${o.ri}"/></clipPath></defs><circle r="${R}" fill="#000"/><circle r="${o.ri}" fill="#fff"/><path fill="#fff" d="${enD(o.txt)}"/><g clip-path="url(#rond)">`+
+  o.figs.map(f=>`<g transform="translate(${f.x.toFixed(2)} ${f.y.toFixed(2)}) scale(${o.k.toFixed(5)})">${S.opaque?`<path fill="#fff" d="${Q}"/>`:''}<path fill="${f.c}" fill-rule="evenodd" d="${P}"/></g>`).join('')+'</g>'}
+function pdf(){const o=compose(),A=S.a4,W=A?595.276:510,H=A?841.89:510,k=(A?510:500)/(2*R),rg=h=>[1,3,5].map(i=>(parseInt(h.substr(i,2),16)/255).toFixed(3)).join(' ')+' rg\n';
+  let c=`q ${k} 0 0 ${-k} ${W/2} ${H/2} cm\n0 0 0 rg\n${enPDF(cercle(R))}f\n1 1 1 rg\n${enPDF(cercle(o.ri))}f\n${enPDF(o.txt)}f\n${enPDF(cercle(o.ri))}W n\n`;
+  const P=figure?enPDF(figure.p):'',Q=figure?enPDF(figure.s):'';
+  for(const f of o.figs)c+=`q ${o.k.toFixed(6)} 0 0 ${o.k.toFixed(6)} ${f.x.toFixed(3)} ${f.y.toFixed(3)} cm\n${S.opaque&&Q?'1 1 1 rg\n'+Q+'f\n':''}${P?rg(f.c)+P+'f*\n':''}Q\n`;c+='Q';
+  const ob=['<</Type/Catalog/Pages 2 0 R>>','<</Type/Pages/Kids[3 0 R]/Count 1>>',`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${W} ${H}]/Contents 4 0 R/Resources<<>>>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`];
+  let d='%PDF-1.4\n';const x=ob.map((b,i)=>{const p=d.length;d+=`${i+1} 0 obj\n${b}\nendobj\n`;return p}),s=d.length;
+  d+=`xref\n0 5\n0000000000 65535 f \n${x.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size 5/Root 1 0 R>>\nstartxref\n${s}\n%%EOF`;return d}
+const svgFichier=()=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 -500 1000 1000" width="1000" height="1000">${svg()}</svg>`;
+
+/* ---------- Import ---------- */
+// Le fond n'est effacé d'office que si le pourtour de l'image est à peu près uni
+function bordUni(rgb,w,h){const v=[];for(let x=0;x<w;x+=4)v.push(x,(h-1)*w+x);for(let y=0;y<h;y+=4)v.push(y*w,y*w+w-1);let t=0;for(let j=0;j<3;j++){const m=v.reduce((a,i)=>a+rgb[i*3+j],0)/v.length;t+=v.reduce((a,i)=>a+(rgb[i*3+j]-m)**2,0)/v.length}return Math.sqrt(t)<45}
+const charge=u=>new Promise((ok,ko)=>{const i=new Image;i.onload=()=>ok(i);i.onerror=ko;i.src=u});
+async function prepare(u){const im=await charge(u),iw=im.naturalWidth||900,ih=im.naturalHeight||900,k=900/Math.max(iw,ih),w=Math.max(8,Math.round(iw*k)),h=Math.max(8,Math.round(ih*k)),c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(im,0,0,w,h);const d=x.getImageData(0,0,w,h).data,n=w*h,rgb=new Uint8Array(n*3),vide=new Uint8Array(n),gris=new Float32Array(n),H=new Float64Array(256);let vis=0,moy=0;
+  for(let i=0;i<n;i++){const a=d[i*4+3]/255;for(let j=0;j<3;j++)rgb[i*3+j]=d[i*4+j]*a+255*(1-a);gris[i]=.3*rgb[i*3]+.59*rgb[i*3+1]+.11*rgb[i*3+2];if(a<.4)vide[i]=1;else{const v=Math.round(gris[i]);H[v]++;vis++;if(v>40&&v<215)moy++}}
+  let sT=0;for(let i=0;i<256;i++)sT+=i*H[i];let wB=0,sB=0,best=-1,otsu=128;for(let i=0;i<255;i++){wB+=H[i];if(!wB||wB===vis)continue;sB+=i*H[i];const v=wB*(vis-wB)*(sB/wB-(sT-sB)/(vis-wB))**2;if(v>best){best=v;otsu=i+.5}}
+  if(otsu<20||best<=0)otsu=128;
+  const pc=f=>{let s=0;for(let i=0;i<256;i++){s+=H[i];if(s>=vis*f)return i}return 255};
+  src={w,h,rgb,vide,gris,otsu,lo:pc(.02),hi:pc(.98),photo:moy/vis>.22,uni:bordUni(rgb,w,h),c,transparent:vis<n*.98}}
+async function importe(f){if(!f)return;$('info').textContent='Vectorisation en cours…';const u=URL.createObjectURL(f);
+  try{await prepare(u)}catch{$('info').textContent='Ce fichier n’a pas pu être lu. Essaie avec un JPG, un PNG ou un SVG.';return}finally{URL.revokeObjectURL(u)}
+  S.img=src.transparent?src.c.toDataURL('image/png'):src.c.toDataURL('image/jpeg',.9);S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;enCours=null;attente('');ouvert=src.photo;outil=ouvert?'garde':'gomme';S.contour=true;S.mode=src.photo?'photo':'dessin';S.fond=src.photo&&src.uni&&!src.transparent?18:0;S.lisse=src.photo?3:1;S.encre=50;S.inverse=false;S.tache=src.photo?30:8;champs();maj(true);if(ouvert)requestAnimationFrame(()=>$('atelier').scrollIntoView({block:'start'}))}
+
+/* ---------- Interface ---------- */
+let vecteur=false,prevu=0,ouvert=!!S.img&&S.mode==='photo',outil='garde',enCours=null,vues=0,connue=-1;
+function maj(t){vecteur=vecteur||t;if(prevu)return;prevu=requestAnimationFrame(()=>{prevu=0;if(vecteur){trace();vecteur=false;
+    $('info').textContent=!figure?.p.length?'Rien à dessiner : augmente la quantité d’encre ou réduis l’effacement du fond.':(S.img?'Image vectorisée':'Tasse d’exemple')+` : ${figure.pts} ${figure.pts>1?'formes':'forme'}.`;if(!$('atelier').hidden)toile()}
+  $('vue').innerHTML=svg();clearTimeout(maj.t);maj.t=setTimeout(()=>{try{localStorage.setItem('rond',JSON.stringify(S))}catch{}},400)})}
+const IMG=['encre','fond','lisse','tache','inverse','contour'],AUT=['haut','bas','ecart','taille','haut-y','anneau','opaque','a4'];
+function champs(){for(const i of[...IMG,...AUT]){const e=$(i);e.type==='checkbox'?e.checked=S[i]:e.value=S[i]}
+  for(const m of['dessin','photo'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);$('exemple').hidden=!S.img;$('annule').disabled=$('toutremettre').disabled=!S.ordre.length;$('atelier').hidden=!ouvert;$('contour').disabled=!S.points.length;outils();
+  S.figs.forEach((f,i)=>{$('c'+i).value=f.c;$('f'+i).checked=f.on})}
+$('figs').innerHTML=S.figs.map((f,i)=>`<div><input type="color" id="c${i}" aria-label="Couleur de la version ${i+1}"><label class="chk"><input type="checkbox" id="f${i}">${['Devant','Derrière'][i]}</label></div>`).join('');
+for(const i of[...IMG,...AUT])$(i).addEventListener('input',e=>{S[i]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;maj(IMG.includes(i))});
+S.figs.forEach((_,i)=>{$('c'+i).oninput=e=>{S.figs[i].c=e.target.value;maj()};$('f'+i).onchange=e=>{S.figs[i].on=e.target.checked;maj()}});
+for(const m of['dessin','photo'])$('m-'+m).onclick=()=>{S.mode=m;champs();maj(true)};
+$('fichier').onchange=e=>{importe(e.target.files[0]);e.target.value=''};
+$('exemple').onclick=async()=>{for(const k of[...IMG,'mode'])S[k]=DEF[k];S.img=null;S.traits=[];S.points=[];S.ordre=[];vues++;connue=-1;ouvert=false;await prepare(TASSE);champs();maj(true)};
+const zone=document.body;zone.addEventListener('dragover',e=>{e.preventDefault();$('zone').className='on'});zone.addEventListener('dragleave',()=>$('zone').className='');zone.addEventListener('drop',e=>{e.preventDefault();$('zone').className='';importe(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...e.clipboardData?.files||[]].find(f=>f.type.startsWith('image/'));if(f)importe(f)});
+
+function toile(){if(!src)return;const t=$('toile'),{w,h,c}=src;t.width=w;t.height=h;const x=t.getContext('2d',{willReadFrequently:true});x.drawImage(c,0,0);
+  x.lineCap=x.lineJoin='round';const m=masque();if(m){const d=x.getImageData(0,0,w,h),a=d.data,r=2;for(let i=0;i<m.length;i++){const X=i%w,bord=m[i]&&(!m[i-r]||!m[i+r]||!m[i-r*w]||!m[i+r*w]||X<r||X>=w-r);
+    if(bord){a[i*4]=227;a[i*4+1]=6;a[i*4+2]=19}else if(!m[i])for(let j=0;j<3;j++)a[i*4+j]=a[i*4+j]*.2+204}x.putImageData(d,0,0)}
+  x.strokeStyle='rgba(255,255,255,.92)';for(const q of S.traits){x.lineWidth=q.r*w*2;x.beginPath();q.p.forEach((p,i)=>i?x.lineTo(p[0]*w,p[1]*h):x.moveTo(p[0]*w,p[1]*h));if(q.p.length===1)x.lineTo(q.p[0][0]*w+.1,q.p[0][1]*h);x.stroke()}
+  const R1=Math.max(w,h)/55;for(const p of[...S.points,...(enCours?[enCours]:[])]){const X=p.x*w,Y=p.y*h;x.beginPath();x.arc(X,Y,R1,0,7);x.fillStyle=p.l?'#0b0b0b':'#e30613';x.fill();x.lineWidth=R1/4;x.strokeStyle='#fff';x.stroke();x.beginPath();x.moveTo(X-R1/2,Y);x.lineTo(X+R1/2,Y);if(p.l){x.moveTo(X,Y-R1/2);x.lineTo(X,Y+R1/2)}x.stroke()}}
+const AIDE={garde:'Touche le sujet sur la photo. S’il en manque un bout, touche aussi ce bout.',ote:'Touche ce qui est sélectionné en trop.',gomme:'Passe le doigt sur ce que tu veux effacer.'};
+function outils(){for(const o in AIDE)$('o-'+o).setAttribute('aria-pressed',o===outil);$('o-ote').disabled=!S.points.length;$('aide').textContent=AIDE[outil];$('l-brosse').hidden=outil!=='gomme';$('toile').className=outil}
+for(const o in AIDE)$('o-'+o).onclick=()=>{outil=o;outils()};
+$('ouvre').onclick=()=>{ouvert=true;champs();toile()};
+
+// Masque magique : le modèle ne se charge qu'au premier toucher
+let ouvrier=null;
+const attente=(t,pc)=>{$('attente').hidden=!t;$('attente-t').textContent=t||'';$('barre').style.width=(pc??100)+'%'};
+function panne(x){console.warn('masque',x);ouvrier?.terminate();ouvrier=null;connue=-1;enCours=null;attente('');outil='gomme';champs();toile();$('aide').textContent='Le masque magique n’a pas pu démarrer sur cet appareil. Tu peux effacer le fond à la gomme.'}
+function lance(){ouvrier=new Worker('masque.js',{type:'module'});ouvrier.onerror=e=>panne(e.message);ouvrier.onmessage=({data:d})=>{
+  if(d.t==='charge')attente(`Chargement du masque magique : ${d.pc} % (une seule fois)`,d.pc);if(d.t==='prepare')attente('Démarrage…');if(d.t==='analyse')attente('Analyse de la photo, quelques secondes…');
+  if(d.t==='erreur')panne(d.x);
+  if(d.t==='masque'){attente('');if(d.id!==vues||!enCours){return}S.points.push({...enCours,m:plie(d.m)});S.ordre.push('p');enCours=null;champs();toile();maj(true)}}}
+function touche(x,y){if(enCours||x<0||y<0||x>1||y>1)return;enCours={x,y,l:outil==='garde'?1:0};toile();if(!ouvrier)lance();attente('Sélection…');
+  const m={id:vues,points:[...S.points,enCours].map(({x,y,l})=>({x,y,l}))};if(connue!==vues){m.image={w:src.w,h:src.h,rgb:src.rgb};connue=vues}ouvrier.postMessage(m)}
+
+let trait=null;const pos=e=>{const b=$('toile').getBoundingClientRect();return[+((e.clientX-b.left)/b.width).toFixed(4),+((e.clientY-b.top)/b.height).toFixed(4)]};
+const peint=()=>{const x=$('toile').getContext('2d'),{w,h}=src,p=trait.p,a=p[Math.max(0,p.length-2)],b=p[p.length-1];x.strokeStyle='#e30613';x.lineCap='round';x.lineWidth=trait.r*w*2;x.beginPath();x.moveTo(a[0]*w,a[1]*h);x.lineTo(b[0]*w+.1,b[1]*h);x.stroke()};
+$('toile').onclick=e=>{if(src&&outil!=='gomme')touche(...pos(e))};
+$('toile').onpointerdown=e=>{if(!src||outil!=='gomme')return;e.preventDefault();try{e.target.setPointerCapture(e.pointerId)}catch{}trait={r:$('brosse').value/200,p:[pos(e)]};peint()};
+$('toile').onpointermove=e=>{if(trait){trait.p.push(pos(e));peint()}};
+$('toile').onpointerup=$('toile').onpointercancel=()=>{if(trait){S.traits.push(trait);S.ordre.push('t');trait=null;champs();maj(true)}};
+$('annule').onclick=()=>{S.ordre.pop()==='p'?S.points.pop():S.traits.pop();if(!S.points.length&&outil==='ote')outil='garde';champs();maj(true)};
+$('toutremettre').onclick=()=>{S.traits=[];S.points=[];S.ordre=[];if(outil==='ote')outil='garde';champs();maj(true)};
+
+/* ---------- Export ---------- */
+const nom=()=>((S.haut+' '+S.bas).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/gi,'oe').replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'rond');
+let dl;const pret=window.claude?.use?window.claude.use('downloads').then(d=>dl=d,()=>dl=null):Promise.resolve(dl=null);
+// Hors de Claude (page GitHub) : feuille de partage sur téléphone, téléchargement classique ailleurs
+async function local(ext,data){const type={pdf:'application/pdf',svg:'image/svg+xml',png:'image/png'}[ext],f=new File([data],nom()+'.'+ext,{type}),l=$('lien'),e=$('etat');
+  if(l.href)URL.revokeObjectURL(l.href);l.href=URL.createObjectURL(f);l.target='_blank';l.hidden=false;
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))try{await navigator.share({files:[f]});e.textContent=`${ext.toUpperCase()} prêt.`;return}catch(x){if(x.name==='AbortError'){e.textContent='Export annulé.';return}}
+  const a=document.createElement('a');a.href=l.href;a.download=f.name;document.body.append(a);a.click();a.remove();e.textContent=`${ext.toUpperCase()} téléchargé.`}
+async function sauve(ext,fait){const e=$('etat');e.textContent='Préparation du fichier…';if(vecteur){trace();vecteur=false}
+  try{const data=await fait();if(dl===undefined)await pret;if(!window.claude)return await local(ext,data);if(!dl){e.textContent='Pour exporter sans compte Claude, ouvre plutôt cette adresse : ';const a=document.createElement('a');a.href=a.textContent='https://philippevaudan.github.io/carnets/ronds/';e.append(a);return}
+    await dl.save({filename:nom()+'.'+ext,data});e.textContent=`${ext.toUpperCase()} enregistré.`}
+  catch(x){e.textContent=x?.code==='declined'?'Enregistrement annulé.':x?.code==='host_unavailable'?'Cette app ne peut pas enregistrer de fichier. Ouvre la page dans un navigateur.':x?.code==='rate_limited'?'Une demande est déjà ouverte. Réessaie dans un instant.':'L’export n’a pas abouti. Réessaie.'}}
+$('x-pdf').onclick=()=>sauve('pdf',()=>new Blob([pdf()],{type:'application/pdf'}));
+$('x-svg').onclick=()=>sauve('svg',()=>svgFichier());
+$('x-png').onclick=()=>sauve('png',async()=>{const u='data:image/svg+xml,'+encodeURIComponent(svgFichier()),i=await charge(u),c=document.createElement('canvas');c.width=c.height=2400;c.getContext('2d').drawImage(i,0,0,2400,2400);return new Promise(r=>c.toBlob(r,'image/png'))});
+
+async function demarre(d){if(d?.haut!==undefined)S={...S,...deux(d)};ordonne();champs();try{await prepare(S.img||TASSE)}catch{S.img=null;await prepare(TASSE)}champs();maj(true)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);hot?.ready?hot.ready(demarre):demarre(hot?.data);
+}
+</script></body></html>
